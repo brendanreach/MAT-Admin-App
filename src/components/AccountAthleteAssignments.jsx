@@ -1,22 +1,22 @@
 import { Link2, Search, ShieldCheck, Trash2, UserRound } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase.js'
+import { accountNeedsLink, groupAssignmentRows, normalizeRoles } from '../lib/accountLinks.js'
 import AthletePicker from './AthletePicker.jsx'
 import './AccountAthleteAssignments.css'
 
-const normalizeRoles = (roles) =>
-  Array.isArray(roles) ? roles.map((role) => String(role).trim().toLowerCase()).filter(Boolean) : []
-
-export default function AccountAthleteAssignments({ members = [], onChanged }) {
+export default function AccountAthleteAssignments({ members = [], onChanged, embedded = false }) {
   const [accounts, setAccounts] = useState([])
   const [links, setLinks] = useState([])
   const [accountId, setAccountId] = useState('')
   const [memberId, setMemberId] = useState('')
   const [relationshipType, setRelationshipType] = useState('self')
   const [search, setSearch] = useState('')
+  const [listFilter, setListFilter] = useState(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState('')
+  const formRef = useRef(null)
 
   const loadAssignments = useCallback(async () => {
     setLoading(true)
@@ -27,22 +27,9 @@ export default function AccountAthleteAssignments({ members = [], onChanged }) {
       setLoading(false)
       return
     }
-    const rows = data || []
-    const accountMap = new Map()
-    const normalizedLinks = []
-    rows.forEach((row) => {
-      if (!accountMap.has(row.account_id)) {
-        accountMap.set(row.account_id, {
-          id: row.account_id,
-          email: row.email,
-          display_name: row.display_name,
-          roles: row.roles || [],
-        })
-      }
-      if (row.link_id) normalizedLinks.push(row)
-    })
-    setAccounts([...accountMap.values()])
-    setLinks(normalizedLinks)
+    const grouped = groupAssignmentRows(data || [])
+    setAccounts(grouped.accounts)
+    setLinks(grouped.links)
     setLoading(false)
   }, [])
 
@@ -83,6 +70,13 @@ export default function AccountAthleteAssignments({ members = [], onChanged }) {
     await onChanged?.()
   }
 
+  function startLinking(account) {
+    setAccountId(account.id)
+    setMemberId('')
+    setMessage('')
+    formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
   const memberMap = useMemo(() => new Map(members.map((member) => [member.id, member])), [members])
 
   // Athletes already linked to the chosen account can't be linked twice.
@@ -91,33 +85,49 @@ export default function AccountAthleteAssignments({ members = [], onChanged }) {
     [links, accountId],
   )
 
+  const needsLinkIds = useMemo(
+    () =>
+      new Set(
+        accounts.filter((account) => accountNeedsLink(account, links)).map((account) => account.id),
+      ),
+    [accounts, links],
+  )
+
+  // Until the admin picks a filter, open on the accounts that need attention.
+  const activeFilter = listFilter ?? (needsLinkIds.size > 0 ? 'needs-link' : 'all')
+
   const visibleAccounts = useMemo(() => {
     const query = search.trim().toLowerCase()
-    if (!query) return accounts
-    return accounts.filter((account) =>
-      `${account.display_name || ''} ${account.email || ''}`.toLowerCase().includes(query),
-    )
-  }, [accounts, search])
+    return accounts.filter((account) => {
+      if (activeFilter === 'needs-link' && !needsLinkIds.has(account.id)) return false
+      if (!query) return true
+      return `${account.display_name || ''} ${account.email || ''}`.toLowerCase().includes(query)
+    })
+  }, [accounts, search, activeFilter, needsLinkIds])
 
   return (
-    <section className="mat-account-assignment-panel">
-      <header className="mat-account-assignment-header">
-        <div className="mat-account-assignment-icon">
-          <Link2 size={22} />
-        </div>
-        <div>
-          <span>Account administration</span>
-          <h2>Link Accounts to Athletes</h2>
-          <p>
-            Keep the account UUID unchanged. Create a link between the login account and the athlete
-            record instead.
-          </p>
-        </div>
-      </header>
+    <section
+      className={`mat-account-assignment-panel${embedded ? ' mat-account-assignment-embedded' : ''}`}
+    >
+      {!embedded && (
+        <header className="mat-account-assignment-header">
+          <div className="mat-account-assignment-icon">
+            <Link2 size={22} />
+          </div>
+          <div>
+            <span>Account administration</span>
+            <h2>Link Accounts to Athletes</h2>
+            <p>
+              Keep the account UUID unchanged. Create a link between the login account and the
+              athlete record instead.
+            </p>
+          </div>
+        </header>
+      )}
 
       {message && <div className="mat-account-assignment-message">{message}</div>}
 
-      <form className="mat-account-assignment-form" onSubmit={assignAccount}>
+      <form ref={formRef} className="mat-account-assignment-form" onSubmit={assignAccount}>
         <label>
           Account
           <select value={accountId} onChange={(event) => setAccountId(event.target.value)} required>
@@ -154,17 +164,45 @@ export default function AccountAthleteAssignments({ members = [], onChanged }) {
         </button>
       </form>
 
-      <div className="mat-account-assignment-search">
-        <Search size={18} />
-        <input
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          placeholder="Search accounts..."
-        />
+      <div className="mat-account-assignment-tools">
+        <div className="mat-segmented" role="group" aria-label="Show accounts">
+          <button
+            type="button"
+            aria-pressed={activeFilter === 'needs-link'}
+            onClick={() => setListFilter('needs-link')}
+          >
+            Needs a link <span>{needsLinkIds.size}</span>
+          </button>
+          <button
+            type="button"
+            aria-pressed={activeFilter === 'all'}
+            onClick={() => setListFilter('all')}
+          >
+            All accounts <span>{accounts.length}</span>
+          </button>
+        </div>
+
+        <div className="mat-account-assignment-search">
+          <Search size={18} />
+          <input
+            type="search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search accounts..."
+          />
+        </div>
       </div>
 
       {loading ? (
         <div className="mat-account-assignment-empty">Loading account links...</div>
+      ) : visibleAccounts.length === 0 ? (
+        <div className="mat-account-assignment-empty">
+          {accounts.length === 0
+            ? 'No accounts found.'
+            : activeFilter === 'needs-link' && !search
+              ? 'Every account is linked. Nothing to do here.'
+              : 'No accounts match your search.'}
+        </div>
       ) : (
         <div className="mat-account-assignment-list">
           {visibleAccounts.map((account) => {
@@ -183,9 +221,19 @@ export default function AccountAthleteAssignments({ members = [], onChanged }) {
                 </div>
                 <div className="mat-account-assignment-links">
                   {accountLinks.length === 0 ? (
-                    <span className="mat-account-assignment-unlinked">
-                      No athlete profile linked
-                    </span>
+                    <div className="mat-account-assignment-unlinked-row">
+                      <span className="mat-account-assignment-unlinked">
+                        No athlete profile linked
+                      </span>
+                      <button
+                        type="button"
+                        className="mat-secondary-button"
+                        onClick={() => startLinking(account)}
+                      >
+                        <Link2 size={15} />
+                        Link athlete
+                      </button>
+                    </div>
                   ) : (
                     accountLinks.map((link) => {
                       const member = memberMap.get(link.member_id)

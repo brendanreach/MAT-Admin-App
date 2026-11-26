@@ -1357,3 +1357,48 @@ body {
     min-height: 100dvh;
   }
 }
+
+/* =========================================================
+   SEGMENTED FILTER (e.g. Active / Inactive / All)
+========================================================= */
+
+.mat-segmented {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--theme-border);
+  border-radius: 10px;
+  background: var(--theme-surface-alt);
+}
+
+.mat-segmented button {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 13px;
+  color: var(--theme-muted);
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.mat-segmented button span {
+  color: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  opacity: 0.75;
+}
+
+.mat-segmented button[aria-pressed='true'] {
+  color: var(--theme-heading);
+  background: var(--theme-surface);
+  box-shadow: 0 1px 3px rgba(15, 39, 76, 0.14);
+}

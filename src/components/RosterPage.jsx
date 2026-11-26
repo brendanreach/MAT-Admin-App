@@ -1,12 +1,66 @@
 import './RosterPage.css'
-import { useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useMemo, useState } from 'react'
 
-import { Award, Ban, CheckCircle2, Eye, Pencil, Plus, Search, Users } from 'lucide-react'
+import { ChevronRight, Link2, Pencil, Plus, Search, UserPlus } from 'lucide-react'
 
 import AthleteForm from './AthleteForm.jsx'
 import AthleteProfileModal from './AthleteProfileModal.jsx'
 
 import { getCompetitionAge } from '../lib/age.js'
+import { useUnlinkedAccountCount } from '../lib/accountLinks.js'
+
+// Only downloaded when an admin opens it.
+const AccountLinksModal = lazy(() => import('./AccountLinksModal.jsx'))
+
+const BELT_CLASSES = {
+  yellow: 'mat-belt-yellow',
+  green: 'mat-belt-green',
+  blue: 'mat-belt-blue',
+  red: 'mat-belt-red',
+  black: 'mat-belt-black',
+}
+
+const DISCIPLINES = [
+  { key: 'poomsae', label: 'Poomsae', className: 'mat-poomsae' },
+  { key: 'sparring', label: 'Sparring', className: 'mat-sparring' },
+  { key: 'breaking', label: 'Breaking', className: 'mat-breaking' },
+]
+
+const STATUS_FILTERS = [
+  { value: 'active', label: 'Active' },
+  { value: 'inactive', label: 'Inactive' },
+  { value: 'all', label: 'All' },
+]
+
+function getBeltClass(beltRank) {
+  return BELT_CLASSES[beltRank?.toLowerCase()] || 'mat-belt-white'
+}
+
+function BeltPill({ member }) {
+  return (
+    <span className={`mat-pill mat-belt ${getBeltClass(member.belt_rank)}`}>
+      {member.belt_rank || 'White'}
+    </span>
+  )
+}
+
+function Disciplines({ member }) {
+  const selected = DISCIPLINES.filter((discipline) => member[discipline.key])
+
+  if (selected.length === 0) {
+    return <span className="mat-roster-none">None</span>
+  }
+
+  return (
+    <span className="mat-discipline-list">
+      {selected.map((discipline) => (
+        <span key={discipline.key} className={`mat-pill ${discipline.className}`}>
+          {discipline.label}
+        </span>
+      ))}
+    </span>
+  )
+}
 
 function RosterPage({
   members,
@@ -14,7 +68,9 @@ function RosterPage({
   allTournamentEntries,
   tournamentResults,
   onMembersChanged,
+  onAccountLinksChanged,
   canEdit = true,
+  canManageAccounts = false,
 }) {
   const [searchTerm, setSearchTerm] = useState('')
 
@@ -26,40 +82,48 @@ function RosterPage({
 
   const [profileMember, setProfileMember] = useState(null)
 
-  const activeMembers = members.filter((member) => member.is_active)
+  const [showAccountLinks, setShowAccountLinks] = useState(false)
 
-  const inactiveMembers = members.filter((member) => !member.is_active)
+  const { count: unlinkedAccountCount, refresh: refreshUnlinkedAccounts } =
+    useUnlinkedAccountCount(canManageAccounts)
 
-  const blackBelts = members.filter((member) => member.belt_rank?.toLowerCase() === 'black')
+  const statusCounts = useMemo(() => {
+    const active = members.filter((member) => member.is_active).length
+    return { active, inactive: members.length - active, all: members.length }
+  }, [members])
+
+  const blackBeltCount = useMemo(
+    () =>
+      members.filter((member) => member.is_active && member.belt_rank?.toLowerCase() === 'black')
+        .length,
+    [members],
+  )
 
   const filteredMembers = useMemo(() => {
     const search = searchTerm.trim().toLowerCase()
 
     return members.filter((member) => {
-      const fullName = `${member.first_name} ${member.last_name}`.toLowerCase()
-
-      const belt = (member.belt_rank || '').toLowerCase()
-
-      const disciplines = [
-        member.poomsae ? 'poomsae' : '',
-        member.sparring ? 'sparring' : '',
-        member.breaking ? 'breaking' : '',
-      ].join(' ')
-
-      const matchesSearch =
-        !search ||
-        fullName.includes(search) ||
-        belt.includes(search) ||
-        disciplines.includes(search)
-
       const matchesStatus =
         statusFilter === 'all' ||
         (statusFilter === 'active' && member.is_active) ||
         (statusFilter === 'inactive' && !member.is_active)
 
-      return matchesSearch && matchesStatus
+      if (!matchesStatus) return false
+      if (!search) return true
+
+      const haystack = [
+        `${member.first_name} ${member.last_name}`,
+        member.belt_rank || 'white',
+        ...DISCIPLINES.filter((discipline) => member[discipline.key]).map((d) => d.key),
+      ]
+        .join(' ')
+        .toLowerCase()
+
+      return haystack.includes(search)
     })
   }, [members, searchTerm, statusFilter])
+
+  const showStatusColumn = statusFilter === 'all'
 
   function openAdd() {
     setEditingMember(null)
@@ -76,180 +140,149 @@ function RosterPage({
     setEditingMember(null)
   }
 
-  function openProfile(member) {
-    setProfileMember(member)
-  }
+  const closeAccountLinks = useCallback(() => {
+    setShowAccountLinks(false)
+    refreshUnlinkedAccounts()
+  }, [refreshUnlinkedAccounts])
 
-  function closeProfile() {
-    setProfileMember(null)
-  }
-
-  function getBeltClass(beltRank) {
-    const belt = beltRank?.toLowerCase()
-
-    switch (belt) {
-      case 'yellow':
-        return 'mat-belt-yellow'
-
-      case 'green':
-        return 'mat-belt-green'
-
-      case 'blue':
-        return 'mat-belt-blue'
-
-      case 'red':
-        return 'mat-belt-red'
-
-      case 'black':
-        return 'mat-belt-black'
-
-      default:
-        return 'mat-belt-white'
-    }
-  }
-
-  function renderDisciplines(member) {
-    const hasDisciplines = member.poomsae || member.sparring || member.breaking
-
-    if (!hasDisciplines) {
-      return <span className="mat-muted">No disciplines selected</span>
-    }
-
-    return (
-      <>
-        {member.poomsae && <span className="mat-pill mat-poomsae">Poomsae</span>}
-
-        {member.sparring && <span className="mat-pill mat-sparring">Sparring</span>}
-
-        {member.breaking && <span className="mat-pill mat-breaking">Breaking</span>}
-      </>
-    )
+  async function handleAccountLinksChanged() {
+    await Promise.all([refreshUnlinkedAccounts(), onAccountLinksChanged?.()])
   }
 
   return (
     <div className="mat-page mat-roster-page">
-      <section className="mat-hero">
+      <header className="mat-roster-header">
         <div>
           <div className="mat-eyebrow">Michigan Academy of Taekwondo</div>
 
           <h1 className="mat-page-title">Team Roster</h1>
 
-          <p className="mat-page-description">
-            Manage athletes and quickly access detailed profiles.
+          <p className="mat-roster-summary">
+            <strong>{statusCounts.active}</strong> active
+            <span aria-hidden="true">·</span>
+            <strong>{statusCounts.inactive}</strong> inactive
+            <span aria-hidden="true">·</span>
+            <strong>{blackBeltCount}</strong> black {blackBeltCount === 1 ? 'belt' : 'belts'}
           </p>
         </div>
 
-        <div className="mat-stats-card">
-          <div className="mat-stat">
-            <Users className="mat-stat-icon" />
-
-            <div className="mat-stat-number">{members.length}</div>
-
-            <div className="mat-stat-label">Total Athletes</div>
-          </div>
-
-          <div className="mat-stat">
-            <CheckCircle2 className="mat-stat-icon active" />
-
-            <div className="mat-stat-number">{activeMembers.length}</div>
-
-            <div className="mat-stat-label">Active</div>
-          </div>
-
-          <div className="mat-stat">
-            <Ban className="mat-stat-icon inactive" />
-
-            <div className="mat-stat-number">{inactiveMembers.length}</div>
-
-            <div className="mat-stat-label">Inactive</div>
-          </div>
-
-          <div className="mat-stat">
-            <Award className="mat-stat-icon black-belt" />
-
-            <div className="mat-stat-number">{blackBelts.length}</div>
-
-            <div className="mat-stat-label">Black Belts</div>
-          </div>
-        </div>
-      </section>
-
-      <section className="mat-panel">
-        <div className="mat-toolbar">
-          <div className="mat-search">
-            <Search size={21} />
-
-            <input
-              type="search"
-              placeholder="Search athlete, belt, or discipline..."
-              value={searchTerm}
-              onChange={(event) => setSearchTerm(event.target.value)}
-            />
-          </div>
-
-          <div className="mat-toolbar-actions">
-            <select
-              className="mat-select"
-              value={statusFilter}
-              onChange={(event) => setStatusFilter(event.target.value)}
-            >
-              <option value="all">All Athletes</option>
-
-              <option value="active">Active</option>
-
-              <option value="inactive">Inactive</option>
-            </select>
+        {(canEdit || canManageAccounts) && (
+          <div className="mat-roster-header-actions">
+            {canManageAccounts && unlinkedAccountCount === 0 && (
+              <button
+                type="button"
+                className="mat-roster-quiet-button"
+                onClick={() => setShowAccountLinks(true)}
+              >
+                <Link2 size={16} />
+                Account links
+              </button>
+            )}
 
             {canEdit && (
               <button type="button" className="mat-primary-button" onClick={openAdd}>
-                <Plus size={20} />
+                <Plus size={19} />
                 Add Athlete
               </button>
             )}
           </div>
+        )}
+      </header>
+
+      {canManageAccounts && unlinkedAccountCount > 0 && (
+        <div className="mat-roster-notice" role="status">
+          <UserPlus size={20} />
+
+          <p>
+            <strong>
+              {unlinkedAccountCount} new {unlinkedAccountCount === 1 ? 'account' : 'accounts'}
+            </strong>{' '}
+            {unlinkedAccountCount === 1 ? "isn't" : "aren't"} linked to an athlete yet.
+          </p>
+
+          <button
+            type="button"
+            className="mat-secondary-button"
+            onClick={() => setShowAccountLinks(true)}
+          >
+            Link now
+          </button>
+        </div>
+      )}
+
+      <section className="mat-panel">
+        <div className="mat-roster-toolbar">
+          <label className="mat-roster-search">
+            <Search size={18} aria-hidden="true" />
+
+            <input
+              type="search"
+              placeholder="Search name, belt, or discipline"
+              aria-label="Search athletes"
+              value={searchTerm}
+              onChange={(event) => setSearchTerm(event.target.value)}
+            />
+          </label>
+
+          <div className="mat-segmented" role="group" aria-label="Filter by status">
+            {STATUS_FILTERS.map((filter) => (
+              <button
+                key={filter.value}
+                type="button"
+                aria-pressed={statusFilter === filter.value}
+                onClick={() => setStatusFilter(filter.value)}
+              >
+                {filter.label} <span>{statusCounts[filter.value]}</span>
+              </button>
+            ))}
+          </div>
         </div>
 
+        {/* Desktop and tablet */}
         <div className="mat-roster-desktop">
-          <div className="mat-table-container">
-            <table className="mat-table">
-              <thead>
-                <tr>
-                  <th>Athlete</th>
-                  <th>Competition Age</th>
-                  <th>Belt</th>
-                  <th>Disciplines</th>
-                  <th>Status</th>
-                  {canEdit && <th>Actions</th>}
-                </tr>
-              </thead>
+          <table className="mat-roster-table">
+            <thead>
+              <tr>
+                <th>Athlete</th>
+                <th>Age</th>
+                <th>Belt</th>
+                <th>Disciplines</th>
+                {showStatusColumn && <th>Status</th>}
+                <th aria-label="Actions" />
+              </tr>
+            </thead>
 
-              <tbody>
-                {filteredMembers.map((member) => (
-                  <tr key={member.id}>
-                    <td>
-                      <button
-                        type="button"
-                        className="mat-athlete-profile-link"
-                        onClick={() => openProfile(member)}
-                      >
-                        {member.first_name} {member.last_name}
-                      </button>
+            <tbody>
+              {filteredMembers.map((member) => (
+                <tr
+                  key={member.id}
+                  className={showStatusColumn && !member.is_active ? 'inactive' : ''}
+                  onClick={() => setProfileMember(member)}
+                >
+                  <td>
+                    <button
+                      type="button"
+                      className="mat-roster-name"
+                      onClick={(event) => {
+                        event.stopPropagation()
+                        setProfileMember(member)
+                      }}
+                    >
+                      {member.first_name} {member.last_name}
+                    </button>
+                  </td>
 
-                      <div className="mat-athlete-profile-hint">View athlete profile</div>
-                    </td>
+                  <td>{getCompetitionAge(member.birthdate)}</td>
 
-                    <td>{getCompetitionAge(member.birthdate)}</td>
+                  <td>
+                    <BeltPill member={member} />
+                  </td>
 
-                    <td>
-                      <span className={`mat-pill mat-belt ${getBeltClass(member.belt_rank)}`}>
-                        {member.belt_rank || 'White'}
-                      </span>
-                    </td>
+                  <td>
+                    <Disciplines member={member} />
+                  </td>
 
-                    <td>
-                      <div className="mat-discipline-list">{renderDisciplines(member)}</div>
-                    </td>
-
+                  {showStatusColumn && (
                     <td>
                       <span
                         className={`mat-pill ${
@@ -259,105 +292,79 @@ function RosterPage({
                         {member.is_active ? 'Active' : 'Inactive'}
                       </span>
                     </td>
-
-                    {canEdit && (
-                      <td>
-                        <button
-                          type="button"
-                          className="mat-edit-button"
-                          onClick={() => openEdit(member)}
-                        >
-                          <Pencil size={15} />
-                          Edit
-                        </button>
-                      </td>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <div className="mat-roster-mobile">
-          <div className="mat-roster-mobile-list">
-            {filteredMembers.map((member) => (
-              <article
-                key={member.id}
-                className={`mat-roster-mobile-card${member.is_active ? '' : ' inactive'}`}
-              >
-                <div className="mat-roster-mobile-card-header">
-                  <div className="mat-roster-mobile-name-area">
-                    <button
-                      type="button"
-                      className="mat-roster-mobile-name"
-                      onClick={() => openProfile(member)}
-                    >
-                      {member.first_name} {member.last_name}
-                    </button>
-
-                    <div className="mat-roster-mobile-meta">
-                      <span>
-                        Competition Age <strong>{getCompetitionAge(member.birthdate)}</strong>
-                      </span>
-                    </div>
-                  </div>
-
-                  <span
-                    className={`mat-pill ${
-                      member.is_active ? 'mat-active-pill' : 'mat-inactive-pill'
-                    }`}
-                  >
-                    {member.is_active ? 'Active' : 'Inactive'}
-                  </span>
-                </div>
-
-                <div className="mat-roster-mobile-details">
-                  <div className="mat-roster-mobile-detail-group">
-                    <span className="mat-roster-mobile-label">Belt</span>
-
-                    <div>
-                      <span className={`mat-pill mat-belt ${getBeltClass(member.belt_rank)}`}>
-                        {member.belt_rank || 'White'}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="mat-roster-mobile-detail-group">
-                    <span className="mat-roster-mobile-label">Disciplines</span>
-
-                    <div className="mat-discipline-list">{renderDisciplines(member)}</div>
-                  </div>
-                </div>
-
-                <div className="mat-roster-mobile-actions">
-                  <button
-                    type="button"
-                    className="mat-roster-mobile-profile-button"
-                    onClick={() => openProfile(member)}
-                  >
-                    <Eye size={18} />
-                    View Profile
-                  </button>
-
-                  {canEdit && (
-                    <button
-                      type="button"
-                      className="mat-roster-mobile-edit-button"
-                      onClick={() => openEdit(member)}
-                    >
-                      <Pencil size={17} />
-                      Edit
-                    </button>
                   )}
-                </div>
-              </article>
-            ))}
-          </div>
+
+                  <td className="mat-roster-row-actions">
+                    {canEdit ? (
+                      <button
+                        type="button"
+                        className="mat-roster-icon-button"
+                        aria-label={`Edit ${member.first_name} ${member.last_name}`}
+                        title="Edit athlete"
+                        onClick={(event) => {
+                          event.stopPropagation()
+                          openEdit(member)
+                        }}
+                      >
+                        <Pencil size={16} />
+                      </button>
+                    ) : (
+                      <ChevronRight size={18} className="mat-roster-chevron" aria-hidden="true" />
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
+
+        {/* Phones: one compact row per athlete; tap to open the profile. */}
+        <ul className="mat-roster-mobile">
+          {filteredMembers.map((member) => (
+            <li key={member.id} className={showStatusColumn && !member.is_active ? 'inactive' : ''}>
+              <button
+                type="button"
+                className="mat-roster-mobile-main"
+                onClick={() => setProfileMember(member)}
+              >
+                <span className="mat-roster-mobile-top">
+                  <span className="mat-roster-mobile-name">
+                    {member.first_name} {member.last_name}
+                  </span>
+                  <BeltPill member={member} />
+                </span>
+
+                <span className="mat-roster-mobile-bottom">
+                  <span className="mat-roster-mobile-age">
+                    Age {getCompetitionAge(member.birthdate)}
+                  </span>
+                  {showStatusColumn && !member.is_active && (
+                    <span className="mat-pill mat-inactive-pill">Inactive</span>
+                  )}
+                  <Disciplines member={member} />
+                </span>
+              </button>
+
+              {canEdit ? (
+                <button
+                  type="button"
+                  className="mat-roster-icon-button"
+                  aria-label={`Edit ${member.first_name} ${member.last_name}`}
+                  onClick={() => openEdit(member)}
+                >
+                  <Pencil size={17} />
+                </button>
+              ) : (
+                <ChevronRight size={18} className="mat-roster-chevron" aria-hidden="true" />
+              )}
+            </li>
+          ))}
+        </ul>
 
         {filteredMembers.length === 0 && (
-          <div className="mat-roster-empty">No athletes match your current search.</div>
+          <div className="mat-roster-empty">
+            {searchTerm ? 'No athletes match your search.' : 'No athletes in this list.'}
+          </div>
         )}
       </section>
 
@@ -372,8 +379,18 @@ function RosterPage({
           allTournamentEntries={allTournamentEntries || []}
           tournamentResults={tournamentResults || []}
           onMembersChanged={onMembersChanged}
-          onClose={closeProfile}
+          onClose={() => setProfileMember(null)}
         />
+      )}
+
+      {showAccountLinks && (
+        <Suspense fallback={null}>
+          <AccountLinksModal
+            members={members}
+            onChanged={handleAccountLinksChanged}
+            onClose={closeAccountLinks}
+          />
+        </Suspense>
       )}
     </div>
   )

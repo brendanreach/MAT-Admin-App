@@ -14,3 +14,15 @@
 .mat-athlete-picker-list li small{font-size:11px;font-weight:700}
 .mat-athlete-picker-list .mat-athlete-picker-none{color:var(--theme-muted);font-weight:500;cursor:default}
 :root[data-theme='dark'] .mat-athlete-picker-list{box-shadow:0 14px 30px rgba(0,0,0,.45)}
+
+/* Opened from the roster as a modal */
+.mat-account-links-modal{max-width:920px;background:var(--theme-surface);color:var(--theme-text)}
+.mat-account-links-modal .mat-modal-header{position:sticky;top:0;z-index:2;align-items:flex-start;gap:12px;border-color:var(--theme-border);background:var(--theme-surface)}
+.mat-account-links-subtitle{margin:4px 0 0;color:var(--theme-muted);font-size:13px}
+.mat-account-assignment-embedded{margin:0;border:0;border-radius:0;box-shadow:none;background:transparent}
+.mat-account-assignment-tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 18px 14px}
+.mat-account-assignment-tools .mat-account-assignment-search{flex:1 1 220px;margin:0}
+.mat-account-assignment-unlinked-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.mat-account-assignment-links .mat-account-assignment-unlinked-row .mat-secondary-button{display:inline-flex;align-items:center;gap:6px;width:auto;height:auto;min-height:34px;padding:6px 11px;color:var(--theme-heading);border:1px solid var(--theme-border);background:var(--theme-surface-alt);font-size:12px}
+:root[data-theme='dark'] .mat-close-button{color:var(--theme-text);background:var(--theme-surface-alt)}
+@media(max-width:600px){.mat-account-links-backdrop{padding:0;align-items:stretch}.mat-account-links-modal{max-width:none;max-height:none;height:100%;border-radius:0}.mat-account-links-modal .mat-modal-header{padding:14px 16px}.mat-account-links-modal .mat-modal-title{font-size:20px}.mat-account-assignment-tools{margin:0 12px 12px}.mat-account-assignment-tools .mat-segmented{width:100%}.mat-account-assignment-embedded .mat-account-assignment-form{padding:14px 12px}.mat-account-assignment-embedded .mat-account-assignment-list{padding:0 12px 16px}}

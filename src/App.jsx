@@ -20,7 +20,6 @@ const AthleteCalendarPage = lazy(() => import('./components/AthleteCalendarPage.
 const AthleteTournamentsPage = lazy(() => import('./components/AthleteTournamentsPage.jsx'))
 const AthleteCoachesPage = lazy(() => import('./components/AthleteCoachesPage.jsx'))
 const RosterPage = lazy(() => import('./components/RosterPage.jsx'))
-const AccountAthleteAssignments = lazy(() => import('./components/AccountAthleteAssignments.jsx'))
 const CoachesPage = lazy(() => import('./components/CoachesPage.jsx'))
 const AdminPrivateLessonRequests = lazy(() => import('./components/AdminPrivateLessonRequests.jsx'))
 const TournamentsPage = lazy(() => import('./components/TournamentsPage.jsx'))
@@ -529,22 +528,18 @@ function App() {
               {activeTab === 'new-member-guide' && <NewMemberGuidePage onNavigate={navigateTo} />}
 
               {activeTab === 'roster' && (
-                <>
-                  <RosterPage
-                    members={members}
-                    tournaments={tournaments}
-                    allTournamentEntries={allTournamentEntries}
-                    tournamentResults={tournamentResults}
-                    onMembersChanged={() => loadMembers(accountProfile?.roles)}
-                  />
-                  <AccountAthleteAssignments
-                    members={members}
-                    onChanged={async () => {
-                      await loadAccountMemberLinks()
-                      await loadAccountProfile()
-                    }}
-                  />
-                </>
+                <RosterPage
+                  members={members}
+                  tournaments={tournaments}
+                  allTournamentEntries={allTournamentEntries}
+                  tournamentResults={tournamentResults}
+                  onMembersChanged={() => loadMembers(accountProfile?.roles)}
+                  onAccountLinksChanged={async () => {
+                    await loadAccountMemberLinks()
+                    await loadAccountProfile()
+                  }}
+                  canManageAccounts
+                />
               )}
 
               {activeTab === 'coaches' && (
