@@ -1,13 +1,11 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { supabase } from './supabase.js'
-
-// Safety net in case a live update is missed (e.g. the phone was asleep).
-const REFRESH_INTERVAL_MS = 60 * 1000
+import { useLiveRefresh } from './liveRefresh.js'
 
 // Total unread direct messages for the signed-in account, kept current with
 // live updates, a refresh when the app regains focus, and a slow background check.
 export function useUnreadDirectMessages(accountId) {
-  const [count, setCount] = useState(0)
+  const [state, setState] = useState({ accountId: null, count: 0 })
 
   const refresh = useCallback(async () => {
     if (!accountId) return
@@ -16,33 +14,17 @@ export function useUnreadDirectMessages(accountId) {
       console.error('Could not check for unread messages:', error.message)
       return
     }
-    setCount((data || []).reduce((total, item) => total + (Number(item.unread_count) || 0), 0))
+    const count = (data || []).reduce((total, item) => total + (Number(item.unread_count) || 0), 0)
+    setState({ accountId, count })
   }, [accountId])
 
-  useEffect(() => {
-    if (!accountId) return undefined
+  useLiveRefresh(refresh, {
+    enabled: Boolean(accountId),
+    channelName: `direct-message-unread-${accountId}`,
+    tables: ['direct_messages'],
+  })
 
-    refresh()
-
-    const channel = supabase
-      .channel(`direct-message-unread-${accountId}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'direct_messages' }, refresh)
-      .subscribe()
-
-    const refreshWhenVisible = () => {
-      if (document.visibilityState === 'visible') refresh()
-    }
-    const interval = window.setInterval(refreshWhenVisible, REFRESH_INTERVAL_MS)
-    document.addEventListener('visibilitychange', refreshWhenVisible)
-    window.addEventListener('focus', refresh)
-
-    return () => {
-      supabase.removeChannel(channel)
-      window.clearInterval(interval)
-      document.removeEventListener('visibilitychange', refreshWhenVisible)
-      window.removeEventListener('focus', refresh)
-    }
-  }, [accountId, refresh])
-
-  return { count: accountId ? count : 0, refresh }
+  // "loaded" turns true after the first successful check for this account.
+  const loaded = Boolean(accountId) && state.accountId === accountId
+  return { count: loaded ? state.count : 0, loaded, refresh }
 }

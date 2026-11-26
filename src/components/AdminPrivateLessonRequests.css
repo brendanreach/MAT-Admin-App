@@ -1,0 +1,320 @@
+/* Lesson requests (admin Coaches tab and coach Lesson Requests tab).
+   Colors come from the --theme-* tokens, so dark mode works automatically. */
+
+.mat-lesson-requests {
+  margin-top: 36px;
+  color: var(--theme-text);
+}
+
+.mat-lesson-requests-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.mat-lesson-requests-eyebrow {
+  color: var(--theme-accent);
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.mat-lesson-requests-header h2 {
+  margin: 5px 0 4px;
+  color: var(--theme-heading);
+}
+
+.mat-lesson-requests-header p {
+  margin: 0;
+  color: var(--theme-muted);
+}
+
+.mat-lesson-refresh {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 0 13px;
+  color: var(--theme-heading);
+  border: 1px solid var(--theme-border);
+  border-radius: 9px;
+  background: var(--theme-surface);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mat-lesson-refresh:disabled {
+  opacity: 0.6;
+}
+
+/* ---------- Status filter ---------- */
+
+.mat-lesson-filters {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 16px;
+  padding-bottom: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.mat-lesson-filters::-webkit-scrollbar {
+  display: none;
+}
+
+.mat-lesson-filters button {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 13px;
+  color: var(--theme-text);
+  border: 1px solid var(--theme-border);
+  border-radius: 999px;
+  background: var(--theme-surface);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.mat-lesson-filters button span {
+  color: var(--theme-muted);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.mat-lesson-filters button[aria-pressed='true'] {
+  color: #fff;
+  border-color: #0875c7;
+  background: #0875c7;
+}
+
+.mat-lesson-filters button[aria-pressed='true'] span {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+/* ---------- Cards ---------- */
+
+.mat-lesson-empty {
+  padding: 26px 16px;
+  color: var(--theme-muted);
+  border: 1px dashed var(--theme-border);
+  border-radius: 14px;
+  background: var(--theme-surface);
+  text-align: center;
+}
+
+.mat-lesson-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
+  gap: 12px;
+}
+
+.mat-lesson-card {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--theme-border);
+  border-left: 4px solid var(--mat-lesson-status-color, var(--theme-border));
+  border-radius: 14px;
+  background: var(--theme-surface);
+  box-shadow: 0 6px 18px rgba(23, 57, 91, 0.06);
+}
+
+.mat-lesson-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.mat-lesson-who {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.mat-lesson-who strong {
+  color: var(--theme-heading);
+  font-size: 17px;
+}
+
+.mat-lesson-who span {
+  color: var(--theme-muted);
+  font-size: 14px;
+}
+
+.mat-lesson-status {
+  flex: 0 0 auto;
+  padding: 5px 10px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.mat-lesson-when {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  color: var(--theme-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.mat-lesson-when span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mat-lesson-when svg {
+  color: var(--theme-muted);
+}
+
+.mat-lesson-focus {
+  margin: 0;
+  font-size: 14px;
+}
+
+.mat-lesson-focus strong,
+.mat-lesson-note strong {
+  color: var(--theme-heading);
+}
+
+.mat-lesson-note {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--theme-surface-alt);
+  font-size: 14px;
+}
+
+.mat-lesson-note p {
+  margin: 4px 0 0;
+  white-space: pre-line;
+}
+
+.mat-lesson-coach-note {
+  display: grid;
+  gap: 6px;
+}
+
+.mat-lesson-coach-note span {
+  color: var(--theme-muted);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.mat-lesson-coach-note textarea {
+  width: 100%;
+  min-height: 60px;
+  padding: 10px 12px;
+  color: var(--theme-text);
+  border: 1px solid var(--theme-border);
+  border-radius: 10px;
+  background: var(--theme-input);
+  font: inherit;
+  font-size: 14px;
+  resize: vertical;
+}
+
+.mat-lesson-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mat-lesson-approve,
+.mat-lesson-deny {
+  display: inline-flex;
+  flex: 1 1 140px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 0 14px;
+  border-radius: 9px;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.mat-lesson-approve {
+  color: #fff;
+  border: 1px solid #0875c7;
+  background: linear-gradient(180deg, #118de0, #0571c8);
+}
+
+.mat-lesson-deny {
+  color: var(--theme-heading);
+  border: 1px solid var(--theme-border);
+  background: var(--theme-surface-alt);
+}
+
+.mat-lesson-approve:disabled,
+.mat-lesson-deny:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.mat-lesson-updating {
+  color: var(--theme-muted);
+  font-size: 13px;
+}
+
+/* ---------- Status colors (light) ---------- */
+
+.mat-lesson-card.status-pending { --mat-lesson-status-color: #f59e0b; }
+.mat-lesson-card.status-approved { --mat-lesson-status-color: #22a05a; }
+.mat-lesson-card.status-denied { --mat-lesson-status-color: #dc4040; }
+.mat-lesson-card.status-completed { --mat-lesson-status-color: #2f6fe0; }
+.mat-lesson-card.status-cancelled { --mat-lesson-status-color: #94a3b8; }
+
+.mat-lesson-status.status-pending { color: #9a3412; border-color: #fed7aa; background: #fff7ed; }
+.mat-lesson-status.status-approved { color: #166534; border-color: #bbf7d0; background: #ecfdf3; }
+.mat-lesson-status.status-denied { color: #991b1b; border-color: #fecaca; background: #fef2f2; }
+.mat-lesson-status.status-completed { color: #1d4ed8; border-color: #bfdbfe; background: #eff6ff; }
+.mat-lesson-status.status-cancelled { color: #475569; border-color: #cbd5e1; background: #f8fafc; }
+
+/* ---------- Status colors (dark) ---------- */
+
+:root[data-theme='dark'] .mat-lesson-card {
+  box-shadow: none;
+}
+
+:root[data-theme='dark'] .mat-lesson-status.status-pending { color: #fdba74; border-color: #7c4a17; background: #3a2410; }
+:root[data-theme='dark'] .mat-lesson-status.status-approved { color: #86efac; border-color: #1f6b3d; background: #12301f; }
+:root[data-theme='dark'] .mat-lesson-status.status-denied { color: #fca5a5; border-color: #7f2a2a; background: #3a1515; }
+:root[data-theme='dark'] .mat-lesson-status.status-completed { color: #93c5fd; border-color: #2a4f8f; background: #142540; }
+:root[data-theme='dark'] .mat-lesson-status.status-cancelled { color: #cbd5e1; border-color: #475569; background: #1e293b; }
+
+/* ---------- Phones ---------- */
+
+@media (max-width: 700px) {
+  .mat-lesson-requests {
+    margin-top: 28px;
+  }
+
+  .mat-lesson-refresh span {
+    display: none;
+  }
+
+  .mat-lesson-refresh {
+    width: 40px;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .mat-lesson-card {
+    padding: 14px;
+  }
+}

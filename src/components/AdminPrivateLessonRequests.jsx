@@ -1,26 +1,28 @@
-import {
-  CalendarDays,
-  Check,
-  CheckCircle2,
-  Clock3,
-  RefreshCw,
-  UserRound,
-  X,
-  XCircle,
-} from 'lucide-react'
+import { CalendarDays, Check, CheckCircle2, Clock3, RefreshCw, X, XCircle } from 'lucide-react'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { supabase } from '../lib/supabase.js'
+
+import './AdminPrivateLessonRequests.css'
+
+const STATUS_LABELS = {
+  pending: 'Pending',
+  approved: 'Approved',
+  denied: 'Denied',
+  completed: 'Completed',
+  cancelled: 'Cancelled',
+}
+
+const FILTERS = ['pending', 'approved', 'denied', 'completed', 'cancelled', 'all']
 
 function formatDate(dateString) {
   if (!dateString) {
     return '—'
   }
 
-  const date = new Date(`${dateString}T00:00:00`)
-
-  return date.toLocaleDateString(undefined, {
+  return new Date(`${dateString}T00:00:00`).toLocaleDateString(undefined, {
+    weekday: 'short',
     month: 'short',
     day: 'numeric',
     year: 'numeric',
@@ -29,7 +31,7 @@ function formatDate(dateString) {
 
 function formatTime(timeString) {
   if (!timeString) {
-    return 'Flexible'
+    return 'Flexible time'
   }
 
   const [hourValue, minuteValue] = timeString.split(':')
@@ -44,65 +46,7 @@ function formatTime(timeString) {
   })
 }
 
-function getStatusLabel(status) {
-  switch (status) {
-    case 'approved':
-      return 'Approved'
-
-    case 'denied':
-      return 'Denied'
-
-    case 'cancelled':
-      return 'Cancelled'
-
-    case 'completed':
-      return 'Completed'
-
-    default:
-      return 'Pending'
-  }
-}
-
-function getStatusStyle(status) {
-  switch (status) {
-    case 'approved':
-      return {
-        background: '#ecfdf3',
-        color: '#166534',
-        border: '1px solid #bbf7d0',
-      }
-
-    case 'denied':
-      return {
-        background: '#fef2f2',
-        color: '#991b1b',
-        border: '1px solid #fecaca',
-      }
-
-    case 'cancelled':
-      return {
-        background: '#f8fafc',
-        color: '#475569',
-        border: '1px solid #cbd5e1',
-      }
-
-    case 'completed':
-      return {
-        background: '#eff6ff',
-        color: '#1d4ed8',
-        border: '1px solid #bfdbfe',
-      }
-
-    default:
-      return {
-        background: '#fff7ed',
-        color: '#9a3412',
-        border: '1px solid #fed7aa',
-      }
-  }
-}
-
-function AdminPrivateLessonRequests() {
+function AdminPrivateLessonRequests({ onChanged, refreshKey }) {
   const [requests, setRequests] = useState([])
 
   const [coaches, setCoaches] = useState([])
@@ -119,13 +63,12 @@ function AdminPrivateLessonRequests() {
 
   const [notes, setNotes] = useState({})
 
-  useEffect(() => {
-    loadData()
-  }, [])
-
-  async function loadData() {
-    setLoading(true)
-    setMessage('')
+  // `quiet` reloads in the background without the loading message.
+  const loadData = useCallback(async ({ quiet = false } = {}) => {
+    if (!quiet) {
+      setLoading(true)
+      setMessage('')
+    }
 
     const [requestsResult, coachesResult, membersResult] = await Promise.all([
       supabase.from('private_lesson_requests').select('*').order('requested_date', {
@@ -141,23 +84,10 @@ function AdminPrivateLessonRequests() {
       }),
     ])
 
-    if (requestsResult.error) {
-      setMessage(requestsResult.error.message)
+    const error = requestsResult.error || coachesResult.error || membersResult.error
 
-      setLoading(false)
-      return
-    }
-
-    if (coachesResult.error) {
-      setMessage(coachesResult.error.message)
-
-      setLoading(false)
-      return
-    }
-
-    if (membersResult.error) {
-      setMessage(membersResult.error.message)
-
+    if (error) {
+      setMessage(error.message)
       setLoading(false)
       return
     }
@@ -168,16 +98,29 @@ function AdminPrivateLessonRequests() {
 
     setMembers(membersResult.data || [])
 
-    const initialNotes = {}
-
-    for (const request of requestsResult.data || []) {
-      initialNotes[request.id] = request.coach_note || ''
-    }
-
-    setNotes(initialNotes)
+    // Keep any note the user is still typing; fill in the rest from the database.
+    setNotes((current) => {
+      const next = {}
+      for (const request of requestsResult.data || []) {
+        next[request.id] = current[request.id] ?? request.coach_note ?? ''
+      }
+      return next
+    })
 
     setLoading(false)
-  }
+  }, [])
+
+  useEffect(() => {
+    loadData()
+  }, [loadData])
+
+  // A new request arrived elsewhere (the pending count changed): refresh quietly.
+  const lastRefreshKey = useRef(refreshKey)
+  useEffect(() => {
+    if (lastRefreshKey.current === refreshKey) return
+    lastRefreshKey.current = refreshKey
+    loadData({ quiet: true })
+  }, [refreshKey, loadData])
 
   async function updateStatus(request, nextStatus) {
     setUpdatingId(request.id)
@@ -199,25 +142,38 @@ function AdminPrivateLessonRequests() {
       return
     }
 
-    await loadData()
+    await loadData({ quiet: true })
+
+    await onChanged?.()
 
     setUpdatingId(null)
   }
 
   const enrichedRequests = useMemo(() => {
-    return requests.map((request) => {
-      const coach = coaches.find((item) => item.id === request.coach_id)
+    const coachMap = new Map(coaches.map((coach) => [coach.id, coach]))
+    const memberMap = new Map(members.map((member) => [member.id, member]))
 
-      const member = members.find((item) => item.id === request.member_id)
+    return requests.map((request) => {
+      const coach = coachMap.get(request.coach_id)
+
+      const member = memberMap.get(request.member_id)
 
       return {
         ...request,
-        coachName: coach?.display_name || 'Unknown Coach',
+        coachName: coach?.display_name || 'Unknown coach',
 
-        athleteName: member ? `${member.first_name} ${member.last_name}` : 'Unknown Athlete',
+        athleteName: member ? `${member.first_name} ${member.last_name}` : 'Unknown athlete',
       }
     })
   }, [requests, coaches, members])
+
+  const statusCounts = useMemo(() => {
+    const counts = { all: requests.length }
+    for (const request of requests) {
+      counts[request.status] = (counts[request.status] || 0) + 1
+    }
+    return counts
+  }, [requests])
 
   const filteredRequests = useMemo(() => {
     if (selectedStatus === 'all') {
@@ -227,415 +183,169 @@ function AdminPrivateLessonRequests() {
     return enrichedRequests.filter((request) => request.status === selectedStatus)
   }, [enrichedRequests, selectedStatus])
 
-  const pendingCount = requests.filter((request) => request.status === 'pending').length
-
-  const approvedCount = requests.filter((request) => request.status === 'approved').length
-
   return (
-    <section
-      style={{
-        marginTop: '36px',
-      }}
-    >
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'flex-start',
-          gap: '16px',
-          flexWrap: 'wrap',
-          marginBottom: '18px',
-        }}
-      >
+    <section className="mat-lesson-requests">
+      <header className="mat-lesson-requests-header">
         <div>
-          <span className="mat-athlete-eyebrow">Private Lessons</span>
+          <span className="mat-lesson-requests-eyebrow">Private Lessons</span>
 
-          <h2
-            style={{
-              margin: '5px 0 6px',
-            }}
-          >
-            Lesson Requests
-          </h2>
+          <h2>Lesson Requests</h2>
 
-          <p
-            className="mat-muted"
-            style={{
-              margin: 0,
-            }}
-          >
-            Review athlete lesson requests and update their status.
-          </p>
+          <p>Review athlete lesson requests and update their status.</p>
         </div>
 
         <button
           type="button"
-          className="mat-secondary-button"
-          onClick={loadData}
+          className="mat-lesson-refresh"
+          onClick={() => loadData()}
           disabled={loading}
+          aria-label="Refresh lesson requests"
         >
           <RefreshCw size={16} />
-          Refresh
+          <span>Refresh</span>
         </button>
-      </div>
+      </header>
 
       {message && <div className="mat-error">{message}</div>}
 
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
-          gap: '12px',
-          marginBottom: '18px',
-        }}
-      >
-        <div
-          style={{
-            background: '#ffffff',
-            border: '1px solid #dfe7f1',
-            borderRadius: '14px',
-            padding: '16px',
-          }}
-        >
-          <div className="mat-muted">Pending</div>
-
-          <strong
-            style={{
-              fontSize: '1.7rem',
-            }}
-          >
-            {pendingCount}
-          </strong>
-        </div>
-
-        <div
-          style={{
-            background: '#ffffff',
-            border: '1px solid #dfe7f1',
-            borderRadius: '14px',
-            padding: '16px',
-          }}
-        >
-          <div className="mat-muted">Approved</div>
-
-          <strong
-            style={{
-              fontSize: '1.7rem',
-            }}
-          >
-            {approvedCount}
-          </strong>
-        </div>
-
-        <div
-          style={{
-            background: '#ffffff',
-            border: '1px solid #dfe7f1',
-            borderRadius: '14px',
-            padding: '16px',
-          }}
-        >
-          <div className="mat-muted">Total</div>
-
-          <strong
-            style={{
-              fontSize: '1.7rem',
-            }}
-          >
-            {requests.length}
-          </strong>
-        </div>
-      </div>
-
-      <div
-        style={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          gap: '8px',
-          marginBottom: '18px',
-        }}
-      >
-        {[
-          ['pending', 'Pending'],
-          ['approved', 'Approved'],
-          ['denied', 'Denied'],
-          ['completed', 'Completed'],
-          ['cancelled', 'Cancelled'],
-          ['all', 'All'],
-        ].map(([value, label]) => (
+      <div className="mat-lesson-filters" role="group" aria-label="Filter by status">
+        {FILTERS.map((value) => (
           <button
             key={value}
             type="button"
-            className={selectedStatus === value ? 'mat-primary-button' : 'mat-secondary-button'}
+            aria-pressed={selectedStatus === value}
             onClick={() => setSelectedStatus(value)}
           >
-            {label}
+            {value === 'all' ? 'All' : STATUS_LABELS[value]}
+            <span>{statusCounts[value] || 0}</span>
           </button>
         ))}
       </div>
 
-      {loading && <div className="mat-muted">Loading lesson requests...</div>}
+      {loading && <div className="mat-lesson-empty">Loading lesson requests...</div>}
 
       {!loading && filteredRequests.length === 0 && (
-        <div
-          style={{
-            background: '#ffffff',
-            border: '1px solid #dfe7f1',
-            borderRadius: '16px',
-            padding: '24px',
-            textAlign: 'center',
-          }}
-        >
-          <p
-            className="mat-muted"
-            style={{
-              margin: 0,
-            }}
-          >
-            No lesson requests in this category.
-          </p>
+        <div className="mat-lesson-empty">
+          {selectedStatus === 'pending'
+            ? 'No pending requests. You’re all caught up.'
+            : 'No lesson requests in this category.'}
         </div>
       )}
 
       {!loading && filteredRequests.length > 0 && (
-        <div
-          style={{
-            display: 'grid',
-            gap: '14px',
-          }}
-        >
-          {filteredRequests.map((request) => (
-            <article
-              key={request.id}
-              style={{
-                background: '#ffffff',
-                border: '1px solid #dfe7f1',
-                borderRadius: '16px',
-                padding: '18px',
-              }}
-            >
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  gap: '16px',
-                  flexWrap: 'wrap',
-                }}
-              >
-                <div>
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '8px',
-                    }}
-                  >
-                    <UserRound size={18} />
+        <div className="mat-lesson-list">
+          {filteredRequests.map((request) => {
+            const isUpdating = updatingId === request.id
 
-                    <strong
-                      style={{
-                        fontSize: '1.1rem',
-                      }}
-                    >
-                      {request.athleteName}
-                    </strong>
+            return (
+              <article key={request.id} className={`mat-lesson-card status-${request.status}`}>
+                <div className="mat-lesson-card-top">
+                  <div className="mat-lesson-who">
+                    <strong>{request.athleteName}</strong>
+                    <span>with {request.coachName}</span>
                   </div>
 
-                  <div
-                    className="mat-muted"
-                    style={{
-                      marginTop: '5px',
-                    }}
-                  >
-                    with {request.coachName}
+                  <span className={`mat-lesson-status status-${request.status}`}>
+                    {STATUS_LABELS[request.status] || 'Pending'}
+                  </span>
+                </div>
+
+                <div className="mat-lesson-when">
+                  <span>
+                    <CalendarDays size={16} aria-hidden="true" />
+                    {formatDate(request.requested_date)}
+                  </span>
+
+                  <span>
+                    <Clock3 size={16} aria-hidden="true" />
+                    {formatTime(request.requested_time)}
+                  </span>
+                </div>
+
+                {request.lesson_focus && (
+                  <p className="mat-lesson-focus">
+                    <strong>Focus:</strong> {request.lesson_focus}
+                  </p>
+                )}
+
+                {request.athlete_note && (
+                  <div className="mat-lesson-note">
+                    <strong>Athlete note</strong>
+                    <p>{request.athlete_note}</p>
                   </div>
-                </div>
+                )}
 
-                <span
-                  style={{
-                    ...getStatusStyle(request.status),
-                    alignSelf: 'flex-start',
-                    padding: '6px 10px',
-                    borderRadius: '999px',
-                    fontSize: '0.82rem',
-                    fontWeight: 700,
-                  }}
-                >
-                  {getStatusLabel(request.status)}
-                </span>
-              </div>
+                {request.status !== 'cancelled' && (
+                  <label className="mat-lesson-coach-note">
+                    <span>Coach / admin note</span>
 
-              <div
-                style={{
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  gap: '18px',
-                  marginTop: '16px',
-                }}
-              >
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                  }}
-                >
-                  <CalendarDays size={17} />
+                    <textarea
+                      rows="2"
+                      value={notes[request.id] || ''}
+                      onChange={(event) =>
+                        setNotes((current) => ({
+                          ...current,
 
-                  {formatDate(request.requested_date)}
-                </div>
-
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                  }}
-                >
-                  <Clock3 size={17} />
-
-                  {formatTime(request.requested_time)}
-                </div>
-              </div>
-
-              {request.lesson_focus && (
-                <div
-                  style={{
-                    marginTop: '14px',
-                  }}
-                >
-                  <strong>Focus:</strong> {request.lesson_focus}
-                </div>
-              )}
-
-              {request.athlete_note && (
-                <div
-                  style={{
-                    marginTop: '12px',
-                    padding: '12px 14px',
-                    background: '#f8fafc',
-                    borderRadius: '10px',
-                  }}
-                >
-                  <strong>Athlete Note</strong>
-
-                  <div
-                    style={{
-                      marginTop: '5px',
-                      whiteSpace: 'pre-line',
-                    }}
-                  >
-                    {request.athlete_note}
-                  </div>
-                </div>
-              )}
-
-              {request.status !== 'cancelled' && (
-                <div
-                  style={{
-                    marginTop: '16px',
-                  }}
-                >
-                  <label
-                    style={{
-                      display: 'block',
-                      fontWeight: 700,
-                      marginBottom: '7px',
-                    }}
-                  >
-                    Coach / Admin Note
+                          [request.id]: event.target.value,
+                        }))
+                      }
+                      placeholder="Optional note for the athlete..."
+                    />
                   </label>
+                )}
 
-                  <textarea
-                    className="mat-textarea"
-                    rows="3"
-                    value={notes[request.id] || ''}
-                    onChange={(event) =>
-                      setNotes((current) => ({
-                        ...current,
+                {request.status === 'pending' && (
+                  <div className="mat-lesson-actions">
+                    <button
+                      type="button"
+                      className="mat-lesson-approve"
+                      disabled={isUpdating}
+                      onClick={() => updateStatus(request, 'approved')}
+                    >
+                      <Check size={17} />
+                      Approve
+                    </button>
 
-                        [request.id]: event.target.value,
-                      }))
-                    }
-                    placeholder="Optional note for the athlete..."
-                  />
-                </div>
-              )}
+                    <button
+                      type="button"
+                      className="mat-lesson-deny"
+                      disabled={isUpdating}
+                      onClick={() => updateStatus(request, 'denied')}
+                    >
+                      <X size={17} />
+                      Deny
+                    </button>
+                  </div>
+                )}
 
-              {request.status === 'pending' && (
-                <div
-                  style={{
-                    display: 'flex',
-                    flexWrap: 'wrap',
-                    gap: '9px',
-                    marginTop: '14px',
-                  }}
-                >
-                  <button
-                    type="button"
-                    className="mat-primary-button"
-                    disabled={updatingId === request.id}
-                    onClick={() => updateStatus(request, 'approved')}
-                  >
-                    <Check size={17} />
-                    Approve
-                  </button>
+                {request.status === 'approved' && (
+                  <div className="mat-lesson-actions">
+                    <button
+                      type="button"
+                      className="mat-lesson-approve"
+                      disabled={isUpdating}
+                      onClick={() => updateStatus(request, 'completed')}
+                    >
+                      <CheckCircle2 size={17} />
+                      Mark completed
+                    </button>
 
-                  <button
-                    type="button"
-                    className="mat-secondary-button"
-                    disabled={updatingId === request.id}
-                    onClick={() => updateStatus(request, 'denied')}
-                  >
-                    <X size={17} />
-                    Deny
-                  </button>
-                </div>
-              )}
+                    <button
+                      type="button"
+                      className="mat-lesson-deny"
+                      disabled={isUpdating}
+                      onClick={() => updateStatus(request, 'denied')}
+                    >
+                      <XCircle size={17} />
+                      Deny
+                    </button>
+                  </div>
+                )}
 
-              {request.status === 'approved' && (
-                <div
-                  style={{
-                    display: 'flex',
-                    flexWrap: 'wrap',
-                    gap: '9px',
-                    marginTop: '14px',
-                  }}
-                >
-                  <button
-                    type="button"
-                    className="mat-primary-button"
-                    disabled={updatingId === request.id}
-                    onClick={() => updateStatus(request, 'completed')}
-                  >
-                    <CheckCircle2 size={17} />
-                    Mark Completed
-                  </button>
-
-                  <button
-                    type="button"
-                    className="mat-secondary-button"
-                    disabled={updatingId === request.id}
-                    onClick={() => updateStatus(request, 'denied')}
-                  >
-                    <XCircle size={17} />
-                    Deny
-                  </button>
-                </div>
-              )}
-
-              {updatingId === request.id && (
-                <div
-                  className="mat-muted"
-                  style={{
-                    marginTop: '10px',
-                  }}
-                >
-                  Updating...
-                </div>
-              )}
-            </article>
-          ))}
+                {isUpdating && <div className="mat-lesson-updating">Updating...</div>}
+              </article>
+            )
+          })}
         </div>
       )}
     </section>

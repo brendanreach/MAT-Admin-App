@@ -31,7 +31,12 @@ function formatTimestamp(value) {
   })
 }
 
-export default function DiscussionsPage({ accountId, roles = [] }) {
+export default function DiscussionsPage({
+  accountId,
+  roles = [],
+  unreadTopicIds,
+  onReadStateChanged,
+}) {
   const isAdmin = roles.map((role) => String(role).toLowerCase()).includes('admin')
   const [categories, setCategories] = useState([])
   const [topics, setTopics] = useState([])
@@ -110,8 +115,9 @@ export default function DiscussionsPage({ accountId, roles = [] }) {
         account_id: accountId,
         last_read_at: new Date().toISOString(),
       })
+      onReadStateChanged?.()
     },
-    [accountId],
+    [accountId, onReadStateChanged],
   )
 
   const visibleTopics = useMemo(() => {
@@ -283,10 +289,11 @@ export default function DiscussionsPage({ accountId, roles = [] }) {
               visibleTopics.map((topic) => {
                 const category = categories.find((item) => item.id === topic.category_id)
                 const count = topic.discussion_comments?.[0]?.count || 0
+                const isNew = unreadTopicIds?.has(topic.id)
                 return (
                   <button
                     type="button"
-                    className="mat-topic-row"
+                    className={`mat-topic-row${isNew ? ' is-new' : ''}`}
                     key={topic.id}
                     onClick={() => loadTopic(topic.id)}
                   >
@@ -297,6 +304,7 @@ export default function DiscussionsPage({ accountId, roles = [] }) {
                       <div className="mat-topic-title-line">
                         <strong>{topic.title}</strong>
                         {topic.is_locked && <Lock size={15} />}
+                        {isNew && <span className="mat-topic-new">New</span>}
                       </div>
                       <p>{topic.body}</p>
                       <span>

@@ -1162,7 +1162,7 @@ body {
     flex: 0 0 21px;
   }
 
-  .mat-mobile-nav-button span {
+  .mat-mobile-nav-button .mat-nav-label {
     min-width: 0;
     overflow-wrap: anywhere;
   }

@@ -1,6 +1,6 @@
 /* Messages tab participates in the same responsive navigation layout. */
-.mat-nav-button span,
-.mat-mobile-nav-button span {
+.mat-nav-button .mat-nav-label,
+.mat-mobile-nav-button .mat-nav-label {
   min-width: 0;
 }
 .mat-navbar {
@@ -565,7 +565,7 @@
     flex: 0 0 23px;
   }
 
-  .mat-bottom-nav-button span {
+  .mat-bottom-nav-button .mat-nav-label {
     display: block;
     width: 100%;
     overflow: hidden;
@@ -662,9 +662,9 @@
 }
 
 /* Messages tab participates in the responsive navigation layout. */
-.mat-nav-button span,
-.mat-mobile-nav-button span,
-.mat-bottom-nav-button span {
+.mat-nav-button .mat-nav-label,
+.mat-mobile-nav-button .mat-nav-label,
+.mat-bottom-nav-button .mat-nav-label {
   min-width: 0;
 }
 /* =========================================================

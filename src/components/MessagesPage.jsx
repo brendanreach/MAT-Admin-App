@@ -5,14 +5,28 @@ import DiscussionsPage from './DiscussionsPage.jsx'
 import './MessagesPage.css'
 import './DirectMessages.css'
 
+function CountBadge({ count, label }) {
+  if (!count) return null
+  return (
+    <span className="mat-unread-badge" aria-label={`${count} ${label}`}>
+      {count > 99 ? '99+' : count}
+    </span>
+  )
+}
+
 export default function MessagesPage({
   accountId,
   roles = [],
-  unreadMessageCount = 0,
+  unreadDirectCount = 0,
+  unreadDiscussionCount = 0,
+  unreadTopicIds,
   onReadStateChanged,
+  onDiscussionReadStateChanged,
 }) {
-  // Open straight to Direct Messages when something is waiting to be read.
-  const [section, setSection] = useState(unreadMessageCount > 0 ? 'direct' : 'discussions')
+  // Open straight to Direct Messages when a private message is waiting.
+  const [section, setSection] = useState(
+    unreadDirectCount > 0 && unreadDiscussionCount === 0 ? 'direct' : 'discussions',
+  )
 
   return (
     <div className="mat-messaging-shell">
@@ -26,6 +40,7 @@ export default function MessagesPage({
         >
           <MessagesSquare size={18} />
           Discussions
+          <CountBadge count={unreadDiscussionCount} label="discussions with new posts" />
         </button>
         <button
           type="button"
@@ -36,16 +51,17 @@ export default function MessagesPage({
         >
           <MessageCircle size={18} />
           Direct Messages
-          {unreadMessageCount > 0 && (
-            <span className="mat-unread-badge" aria-label={`${unreadMessageCount} unread`}>
-              {unreadMessageCount > 99 ? '99+' : unreadMessageCount}
-            </span>
-          )}
+          <CountBadge count={unreadDirectCount} label="unread" />
         </button>
       </div>
 
       {section === 'discussions' ? (
-        <DiscussionsPage accountId={accountId} roles={roles} />
+        <DiscussionsPage
+          accountId={accountId}
+          roles={roles}
+          unreadTopicIds={unreadTopicIds}
+          onReadStateChanged={onDiscussionReadStateChanged}
+        />
       ) : (
         <DirectMessages
           accountId={accountId}

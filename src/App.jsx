@@ -3,6 +3,8 @@ import { lazy, startTransition, Suspense, useEffect, useMemo, useState } from 'r
 import { supabase } from './lib/supabase.js'
 import { attachPosterUrls } from './lib/tournamentPosters.js'
 import { useUnreadDirectMessages } from './lib/unreadDirectMessages.js'
+import { useUnreadDiscussions } from './lib/unreadDiscussions.js'
+import { usePendingLessonRequestCount } from './lib/lessonRequests.js'
 import { usePendingResultSubmissionCount } from './lib/resultSubmissions.js'
 
 // The app shell loads up front; each page is split into its own chunk and
@@ -11,6 +13,7 @@ import LoginPage from './components/LoginPage.jsx'
 import AccessPendingPage from './components/AccessPendingPage.jsx'
 import TopNav from './components/TopNav.jsx'
 import AthleteSwitcher from './components/AthleteSwitcher.jsx'
+import ActivityToasts from './components/ActivityToasts.jsx'
 
 const HomePage = lazy(() => import('./components/HomePage.jsx'))
 const NewMemberGuidePage = lazy(() => import('./components/NewMemberGuidePage.jsx'))
@@ -95,16 +98,6 @@ function App() {
 
   const userId = session?.user?.id || null
 
-  const { count: unreadMessageCount, refresh: refreshUnreadMessages } =
-    useUnreadDirectMessages(userId)
-
-  // Show the unread count in the browser tab, e.g. "(2) MAT Competition Team".
-  useEffect(() => {
-    const baseTitle = document.title.replace(/^\(\d+\)\s*/, '')
-
-    document.title = unreadMessageCount > 0 ? `(${unreadMessageCount}) ${baseTitle}` : baseTitle
-  }, [unreadMessageCount])
-
   useEffect(() => {
     let mounted = true
 
@@ -168,6 +161,78 @@ function App() {
 
   const { count: pendingApprovalCount, refresh: refreshPendingApprovals } =
     usePendingResultSubmissionCount(isAdmin)
+
+  // Message and lesson-request counts only run once the account is approved.
+  const activityAccountId = hasApprovedRole ? userId : null
+
+  const {
+    count: unreadDirectCount,
+    loaded: directMessagesLoaded,
+    refresh: refreshUnreadMessages,
+  } = useUnreadDirectMessages(activityAccountId)
+
+  const {
+    count: unreadDiscussionCount,
+    unreadTopicIds,
+    loaded: discussionsLoaded,
+    refresh: refreshUnreadDiscussions,
+  } = useUnreadDiscussions(activityAccountId)
+
+  const isStaffView = viewMode === 'admin' || viewMode === 'coach'
+
+  const {
+    count: pendingLessonCount,
+    loaded: lessonRequestsLoaded,
+    refresh: refreshPendingLessons,
+  } = usePendingLessonRequestCount(Boolean(activityAccountId) && (isAdmin || isCoach))
+
+  // Admins review lesson requests on the Coaches tab; coaches have their own tab.
+  const lessonRequestsTab = viewMode === 'coach' ? 'lesson-requests' : 'coaches'
+
+  const newMessageCount = unreadDirectCount + unreadDiscussionCount
+
+  // Show the count in the browser tab, e.g. "(2) MAT Competition Team".
+  useEffect(() => {
+    const baseTitle = document.title.replace(/^\(\d+\)\s*/, '')
+
+    document.title = newMessageCount > 0 ? `(${newMessageCount}) ${baseTitle}` : baseTitle
+  }, [newMessageCount])
+
+  const activitySources = useMemo(
+    () => [
+      {
+        key: 'direct-messages',
+        count: unreadDirectCount,
+        loaded: directMessagesLoaded,
+        tab: 'messages',
+        message: (n) => (n === 1 ? 'New direct message' : `${n} new direct messages`),
+      },
+      {
+        key: 'discussions',
+        count: unreadDiscussionCount,
+        loaded: discussionsLoaded,
+        tab: 'messages',
+        message: (n) => (n === 1 ? 'New post in Discussions' : `New posts in ${n} discussions`),
+      },
+      {
+        key: 'lesson-requests',
+        count: pendingLessonCount,
+        loaded: lessonRequestsLoaded && isStaffView,
+        tab: lessonRequestsTab,
+        message: (n) => (n === 1 ? 'New lesson request' : `${n} new lesson requests`),
+      },
+    ],
+    [
+      unreadDirectCount,
+      directMessagesLoaded,
+      unreadDiscussionCount,
+      discussionsLoaded,
+      pendingLessonCount,
+      lessonRequestsLoaded,
+      isStaffView,
+      lessonRequestsTab,
+    ],
+  )
 
   useEffect(() => {
     if (!accountProfile) {
@@ -495,8 +560,9 @@ function App() {
         onChangeViewMode={handleViewModeChange}
         onLogout={handleLogout}
         badgeCounts={{
-          messages: unreadMessageCount,
+          messages: newMessageCount,
           approvals: pendingApprovalCount,
+          [lessonRequestsTab]: isStaffView ? pendingLessonCount : 0,
         }}
       />
 
@@ -546,7 +612,10 @@ function App() {
                 <>
                   <CoachesPage />
 
-                  <AdminPrivateLessonRequests />
+                  <AdminPrivateLessonRequests
+                    onChanged={refreshPendingLessons}
+                    refreshKey={pendingLessonCount}
+                  />
                 </>
               )}
 
@@ -696,7 +765,12 @@ function App() {
                 />
               )}
 
-              {activeTab === 'lesson-requests' && <AdminPrivateLessonRequests />}
+              {activeTab === 'lesson-requests' && (
+                <AdminPrivateLessonRequests
+                  onChanged={refreshPendingLessons}
+                  refreshKey={pendingLessonCount}
+                />
+              )}
 
               {activeTab === 'calendar' && (
                 <CalendarPage
@@ -714,12 +788,17 @@ function App() {
             <MessagesPage
               accountId={userId}
               roles={roles}
-              unreadMessageCount={unreadMessageCount}
+              unreadDirectCount={unreadDirectCount}
+              unreadDiscussionCount={unreadDiscussionCount}
+              unreadTopicIds={unreadTopicIds}
               onReadStateChanged={refreshUnreadMessages}
+              onDiscussionReadStateChanged={refreshUnreadDiscussions}
             />
           )}
         </Suspense>
       </main>
+
+      <ActivityToasts sources={activitySources} activeTab={activeTab} onNavigate={navigateTo} />
 
       <footer className="mat-footer">
         <div>Michigan Academy of Taekwondo</div>
