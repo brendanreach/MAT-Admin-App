@@ -1026,3 +1026,48 @@
   background: #d92d20;
   box-shadow: 0 0 0 2px var(--theme-surface);
 }
+
+/* Account menu: App Tour */
+.mat-account-dropdown-item {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 9px;
+  padding: 9px 11px;
+  color: #123557;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  font: inherit;
+  font-weight: 850;
+  cursor: pointer;
+}
+
+.mat-account-dropdown-item svg {
+  color: #087bc7;
+}
+
+.mat-account-dropdown-item:hover {
+  border-color: #c7dcea;
+  background: #eef7fd;
+}
+
+.mat-account-dropdown-item + .mat-account-dropdown-logout {
+  margin-top: 2px;
+}
+
+:root[data-theme='dark'] .mat-account-dropdown-item {
+  color: #dceaf3;
+}
+
+:root[data-theme='dark'] .mat-account-dropdown-item svg {
+  color: #70c9fa;
+}
+
+:root[data-theme='dark'] .mat-account-dropdown-item:hover {
+  color: #fff;
+  border-color: #4f7185;
+  background: #193444;
+}

@@ -465,7 +465,7 @@ function Glossary() {
   )
 }
 
-export default function NewMemberGuidePage({ onNavigate }) {
+export default function NewMemberGuidePage({ onNavigate, onOpenTutorial }) {
   const [activeTab, setActiveTab] = useState(readStoredTab)
 
   function openTab(tabId) {
@@ -488,10 +488,19 @@ export default function NewMemberGuidePage({ onNavigate }) {
 
   return (
     <div className="mat-guide">
-      <button type="button" className="mat-guide-back" onClick={() => onNavigate('home')}>
-        <ArrowLeft size={16} />
-        Back to Home
-      </button>
+      <div className="mat-guide-topbar">
+        <button type="button" className="mat-guide-back" onClick={() => onNavigate('home')}>
+          <ArrowLeft size={16} />
+          Back to Home
+        </button>
+
+        {onOpenTutorial && (
+          <button type="button" className="mat-guide-tour" onClick={onOpenTutorial}>
+            <Compass size={16} />
+            Take the app tour
+          </button>
+        )}
+      </div>
 
       <section className="mat-guide-hero">
         <div className="mat-guide-hero-icon">

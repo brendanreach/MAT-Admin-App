@@ -1,0 +1,519 @@
+/* Interactive athlete app tour. The page stays usable underneath: the tour is
+   a floating panel plus a highlight around the thing being described.
+   Colors come from the --theme-* tokens (light and dark). */
+
+/* ---------- Highlight ---------- */
+
+.mat-tour-spotlight {
+  position: fixed;
+  z-index: 1090;
+  border: 3px solid #1698dc;
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 4px rgba(22, 152, 220, 0.25),
+    0 0 26px rgba(22, 152, 220, 0.45);
+  pointer-events: none;
+  transition:
+    top 0.18s ease,
+    left 0.18s ease,
+    width 0.18s ease,
+    height 0.18s ease;
+  animation: mat-tour-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes mat-tour-pulse {
+  50% {
+    box-shadow:
+      0 0 0 8px rgba(22, 152, 220, 0.12),
+      0 0 34px rgba(22, 152, 220, 0.55);
+  }
+}
+
+:root[data-theme='dark'] .mat-tour-spotlight {
+  border-color: #65c3f5;
+}
+
+/* ---------- Panel ---------- */
+
+.mat-tutorial {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 1100;
+  display: flex;
+  flex-direction: column;
+  width: min(400px, calc(100vw - 40px));
+  max-height: min(620px, calc(100dvh - 110px));
+  overflow: hidden;
+  color: var(--theme-text);
+  border: 1px solid var(--theme-border);
+  border-radius: 18px;
+  background: var(--theme-surface);
+  box-shadow: 0 24px 60px rgba(10, 30, 55, 0.3);
+  animation: mat-tour-rise 0.22s ease-out;
+}
+
+@keyframes mat-tour-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+:root[data-theme='dark'] .mat-tutorial {
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+.mat-tutorial-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 10px 0 18px;
+}
+
+.mat-tutorial-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.mat-tutorial-counter {
+  color: var(--theme-muted);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.mat-tutorial-skip,
+.mat-tutorial-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 0 10px;
+  color: var(--theme-muted);
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mat-tutorial-icon-button {
+  width: 36px;
+  padding: 0;
+}
+
+.mat-tutorial-skip:hover,
+.mat-tutorial-icon-button:hover {
+  color: var(--theme-heading);
+  background: var(--theme-surface-alt);
+}
+
+.mat-tutorial-body {
+  flex: 1;
+  min-height: 0;
+  padding: 6px 18px 4px;
+  overflow-y: auto;
+  animation: mat-tutorial-in 0.22s ease-out;
+}
+
+@keyframes mat-tutorial-in {
+  from {
+    opacity: 0;
+    transform: translateX(10px);
+  }
+}
+
+.mat-tutorial-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.mat-tutorial-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+}
+
+.mat-tutorial-icon.tone-blue { color: #0875c7; background: #e3f2fc; }
+.mat-tutorial-icon.tone-gold { color: #a86b00; background: #fff3d1; }
+.mat-tutorial-icon.tone-green { color: #17804a; background: #dcf5e7; }
+.mat-tutorial-icon.tone-purple { color: #5b3fcf; background: #ebe5ff; }
+.mat-tutorial-icon.tone-red { color: #c62833; background: #ffe3e5; }
+.mat-tutorial-icon.tone-teal { color: #0d7f86; background: #d9f4f5; }
+
+:root[data-theme='dark'] .mat-tutorial-icon.tone-blue { color: #7cc9f7; background: #153c55; }
+:root[data-theme='dark'] .mat-tutorial-icon.tone-gold { color: #f5c75a; background: #3d3115; }
+:root[data-theme='dark'] .mat-tutorial-icon.tone-green { color: #7fe0a8; background: #163b28; }
+:root[data-theme='dark'] .mat-tutorial-icon.tone-purple { color: #b9a6ff; background: #2d2457; }
+:root[data-theme='dark'] .mat-tutorial-icon.tone-red { color: #ff9aa2; background: #45202a; }
+:root[data-theme='dark'] .mat-tutorial-icon.tone-teal { color: #74dde3; background: #123d40; }
+
+.mat-tutorial-eyebrow {
+  color: var(--theme-accent);
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.mat-tutorial h2 {
+  margin: 3px 0 0;
+  color: var(--theme-heading);
+  font-size: 19px;
+  line-height: 1.2;
+}
+
+.mat-tutorial-intro {
+  margin: 0 0 12px;
+  color: var(--theme-text);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* ---------- Try-it tasks ---------- */
+
+.mat-tutorial-tasks {
+  display: grid;
+  gap: 7px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.mat-tutorial-tasks li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  padding: 9px 11px;
+  color: var(--theme-muted);
+  border: 1px solid var(--theme-border);
+  border-radius: 11px;
+  background: var(--theme-surface);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.mat-tutorial-tasks li.current {
+  color: var(--theme-heading);
+  border-color: #1698dc;
+  background: var(--theme-surface-alt);
+  box-shadow: 0 0 0 3px rgba(22, 152, 220, 0.15);
+}
+
+.mat-tutorial-tasks li.done {
+  color: var(--theme-text);
+}
+
+.mat-tutorial-task-mark {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  color: var(--theme-muted);
+  border: 1px solid var(--theme-border);
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.mat-tutorial-tasks li.current .mat-tutorial-task-mark {
+  color: #fff;
+  border-color: #0875c7;
+  background: #0875c7;
+}
+
+.mat-tutorial-tasks li.done .mat-tutorial-task-mark {
+  color: #fff;
+  border-color: #22a05a;
+  background: #22a05a;
+}
+
+.mat-tutorial-try {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 7px;
+  padding: 1px 7px;
+  color: #0875c7;
+  border-radius: 999px;
+  background: #e3f2fc;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 900;
+  vertical-align: 1px;
+}
+
+:root[data-theme='dark'] .mat-tutorial-try {
+  color: #7cc9f7;
+  background: #153c55;
+}
+
+.mat-tutorial-nice {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 12px;
+  color: #17804a;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+:root[data-theme='dark'] .mat-tutorial-nice {
+  color: #7fe0a8;
+}
+
+/* ---------- Supporting text ---------- */
+
+.mat-tutorial-points {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.mat-tutorial-points li {
+  position: relative;
+  padding-left: 20px;
+  color: var(--theme-text);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.mat-tutorial-points li::before {
+  content: '';
+  position: absolute;
+  top: 0.6em;
+  left: 5px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--theme-accent);
+}
+
+.mat-tutorial-where,
+.mat-tutorial-tip {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 10px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.mat-tutorial-where svg,
+.mat-tutorial-tip svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+
+.mat-tutorial-where {
+  color: var(--theme-text);
+  background: var(--theme-surface-alt);
+}
+
+.mat-tutorial-where svg {
+  color: var(--theme-accent);
+}
+
+.mat-tutorial-where strong {
+  color: var(--theme-heading);
+}
+
+.mat-tutorial-tip {
+  color: #6b4a00;
+  border: 1px solid #f1d58a;
+  background: #fff8e3;
+}
+
+:root[data-theme='dark'] .mat-tutorial-tip {
+  color: #f3d995;
+  border-color: #6b5520;
+  background: #2c2612;
+}
+
+/* ---------- Progress and controls ---------- */
+
+.mat-tutorial-dots {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 0 2px;
+}
+
+.mat-tutorial-dots span {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--theme-border);
+  transition: width 0.2s ease;
+}
+
+.mat-tutorial-dots span.active {
+  width: 22px;
+  background: var(--theme-accent);
+}
+
+.mat-tutorial-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px 12px 18px;
+  border-top: 1px solid var(--theme-border);
+}
+
+.mat-tutorial-hide {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--theme-muted);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mat-tutorial-hide input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: #0875c7;
+}
+
+.mat-tutorial-nav {
+  display: flex;
+  gap: 8px;
+}
+
+.mat-tutorial-back,
+.mat-tutorial-next {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 42px;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.mat-tutorial-back {
+  width: 42px;
+  padding: 0;
+  color: var(--theme-heading);
+  border: 1px solid var(--theme-border);
+  background: var(--theme-surface);
+}
+
+.mat-tutorial-back:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.mat-tutorial-next {
+  min-width: 112px;
+  padding: 0 16px;
+  color: #fff;
+  border: 0;
+  background: linear-gradient(180deg, #118de0, #0571c8);
+  box-shadow: 0 6px 14px rgba(5, 113, 200, 0.25);
+}
+
+/* ---------- Shrunk to a pill ---------- */
+
+.mat-tour-pill {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 1100;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 14px 0 16px;
+  color: #fff;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #118de0, #0571c8);
+  box-shadow: 0 12px 30px rgba(5, 80, 150, 0.35);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mat-tour-spotlight,
+  .mat-tutorial,
+  .mat-tutorial-body {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* ---------- Phones: a short sheet above the bottom navigation ---------- */
+
+@media (max-width: 700px) {
+  .mat-tutorial {
+    right: 8px;
+    bottom: calc(74px + env(safe-area-inset-bottom));
+    left: 8px;
+    width: auto;
+    max-height: 46dvh;
+    border-radius: 16px;
+  }
+
+  .mat-tutorial-top {
+    padding: 6px 6px 0 14px;
+  }
+
+  .mat-tutorial-body {
+    padding: 4px 14px 2px;
+  }
+
+  .mat-tutorial-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+  }
+
+  .mat-tutorial h2 {
+    font-size: 17px;
+  }
+
+  .mat-tutorial-dots {
+    display: none;
+  }
+
+  .mat-tutorial-footer {
+    padding: 8px 8px 8px 14px;
+  }
+
+  .mat-tutorial-hide {
+    font-size: 12px;
+  }
+
+  .mat-tutorial-next {
+    min-width: 96px;
+  }
+
+  .mat-tour-pill {
+    right: 10px;
+    bottom: calc(80px + env(safe-area-inset-bottom));
+  }
+}

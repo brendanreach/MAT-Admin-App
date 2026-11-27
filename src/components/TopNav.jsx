@@ -5,6 +5,7 @@ import {
   ChevronDown,
   ClipboardCheck,
   ClipboardList,
+  Compass,
   Home,
   LogOut,
   Menu,
@@ -82,6 +83,7 @@ export default function TopNav({
   viewMode = 'athlete',
   onChangeViewMode,
   onLogout,
+  onOpenTutorial,
   badgeCounts = {},
 }) {
   const [accountOpen, setAccountOpen] = useState(false)
@@ -316,6 +318,20 @@ export default function TopNav({
                         </button>
                       ))}
                     </div>
+                  )}
+
+                  {onOpenTutorial && (
+                    <button
+                      type="button"
+                      className="mat-account-dropdown-item"
+                      onClick={() => {
+                        setAccountOpen(false)
+                        onOpenTutorial()
+                      }}
+                    >
+                      <Compass size={17} />
+                      <span>App Tour</span>
+                    </button>
                   )}
 
                   <button type="button" className="mat-account-dropdown-logout" onClick={onLogout}>

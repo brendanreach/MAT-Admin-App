@@ -3,6 +3,10 @@
 .mat-guide{display:flex;flex-direction:column;gap:18px;color:var(--theme-text)}
 
 .mat-guide-back{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;padding:4px 0;color:var(--theme-accent);border:0;background:transparent;font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+.mat-guide-topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.mat-guide-tour{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:0 13px;color:var(--theme-heading);border:1px solid var(--theme-border);border-radius:999px;background:var(--theme-surface);font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+.mat-guide-tour svg{color:var(--theme-accent)}
+.mat-guide-tour:hover{border-color:var(--theme-accent)}
 
 /* Hero */
 .mat-guide-hero{display:flex;align-items:center;gap:18px;padding:24px 28px;border:1px solid var(--theme-border);border-radius:16px;background:var(--theme-surface)}

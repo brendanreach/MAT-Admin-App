@@ -1,4 +1,4 @@
-import { lazy, startTransition, Suspense, useEffect, useMemo, useState } from 'react'
+import { lazy, startTransition, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 
 import { supabase } from './lib/supabase.js'
 import { attachPosterUrls } from './lib/tournamentPosters.js'
@@ -6,6 +6,12 @@ import { useUnreadDirectMessages } from './lib/unreadDirectMessages.js'
 import { useUnreadDiscussions } from './lib/unreadDiscussions.js'
 import { usePendingLessonRequestCount } from './lib/lessonRequests.js'
 import { usePendingResultSubmissionCount } from './lib/resultSubmissions.js'
+import {
+  isTutorialHidden,
+  markTutorialSeen,
+  setTutorialHidden,
+  shouldAutoOpenTutorial,
+} from './lib/athleteTutorial.js'
 
 // The app shell loads up front; each page is split into its own chunk and
 // downloaded the first time it is opened, so sign-in stays fast on phones.
@@ -30,6 +36,7 @@ const CalendarPage = lazy(() => import('./components/CalendarPage.jsx'))
 const FinancialsPage = lazy(() => import('./components/FinancialsPage.jsx'))
 const MessagesPage = lazy(() => import('./components/MessagesPage.jsx'))
 const ResultApprovalsPage = lazy(() => import('./components/ResultApprovalsPage.jsx'))
+const AthleteTutorial = lazy(() => import('./components/AthleteTutorial.jsx'))
 
 const pageFallback = (
   <div className="mat-muted" style={{ padding: '24px', textAlign: 'center' }}>
@@ -197,6 +204,30 @@ function App() {
 
     document.title = newMessageCount > 0 ? `(${newMessageCount}) ${baseTitle}` : baseTitle
   }, [newMessageCount])
+
+  // Athlete app tour: opens once per app launch for athlete-only accounts until
+  // they tick "Don't show this again". Anyone in the athlete view can replay it.
+  const [showTutorial, setShowTutorial] = useState(false)
+
+  const isAthleteOnly = isAthlete && !isAdmin && !isCoach
+
+  useEffect(() => {
+    if (!userId || accountLoading || viewMode !== 'athlete' || !isAthleteOnly) return
+    if (!shouldAutoOpenTutorial(userId)) return
+    markTutorialSeen(userId)
+    setShowTutorial(true)
+  }, [userId, accountLoading, viewMode, isAthleteOnly])
+
+  // Signing out or leaving the athlete view closes the tour.
+  const tutorialOpen = showTutorial && Boolean(userId) && viewMode === 'athlete'
+
+  const closeTutorial = useCallback(
+    (hideForever) => {
+      setTutorialHidden(userId, hideForever)
+      setShowTutorial(false)
+    },
+    [userId],
+  )
 
   const activitySources = useMemo(
     () => [
@@ -559,6 +590,7 @@ function App() {
         viewMode={viewMode}
         onChangeViewMode={handleViewModeChange}
         onLogout={handleLogout}
+        onOpenTutorial={viewMode === 'athlete' ? () => setShowTutorial(true) : undefined}
         badgeCounts={{
           messages: newMessageCount,
           approvals: pendingApprovalCount,
@@ -723,7 +755,12 @@ function App() {
                 </div>
               )}
 
-              {activeTab === 'new-member-guide' && <NewMemberGuidePage onNavigate={navigateTo} />}
+              {activeTab === 'new-member-guide' && (
+                <NewMemberGuidePage
+                  onNavigate={navigateTo}
+                  onOpenTutorial={() => setShowTutorial(true)}
+                />
+              )}
             </>
           )}
 
@@ -799,6 +836,16 @@ function App() {
       </main>
 
       <ActivityToasts sources={activitySources} activeTab={activeTab} onNavigate={navigateTo} />
+
+      {tutorialOpen && (
+        <Suspense fallback={null}>
+          <AthleteTutorial
+            initiallyHidden={isTutorialHidden(userId)}
+            onClose={closeTutorial}
+            onNavigate={navigateTo}
+          />
+        </Suspense>
+      )}
 
       <footer className="mat-footer">
         <div>Michigan Academy of Taekwondo</div>
