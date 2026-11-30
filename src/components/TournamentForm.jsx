@@ -1,5 +1,5 @@
 import './TournamentsPage.css'
-import { useEffect, useRef, useState } from 'react'
+import { createElement, useEffect, useRef, useState } from 'react'
 
 import {
   CalendarDays,
@@ -10,11 +10,11 @@ import {
   MapPin,
   StickyNote,
   Ticket,
-  Trophy,
   X,
 } from 'lucide-react'
 
 import { supabase } from '../lib/supabase.js'
+import { EVENT_KINDS, getEventKind } from '../lib/eventKinds.js'
 import {
   ALL_TOURNAMENT_EVENTS,
   EVENT_GROUPS,
@@ -28,6 +28,7 @@ import {
 } from '../lib/tournamentPosters.js'
 
 const emptyForm = {
+  event_kind: 'tournament',
   name: '',
   location: '',
   event_date: '',
@@ -97,6 +98,12 @@ function TournamentForm({ editingTournament, onClose, onSaved }) {
     return () => URL.revokeObjectURL(posterUpload.previewUrl)
   }, [posterUpload])
 
+  // Wording follows the chosen type ("seminar", "camp", ...).
+  const kind = getEventKind(formData)
+  const competition = Boolean(kind.competition)
+  const noun = kind.value === 'other' ? 'event' : kind.label.toLowerCase()
+  const eventWord = competition ? 'event' : 'discipline'
+
   const existingPosterPath = editingTournament?.poster_path || null
 
   const posterChanged = Boolean(posterUpload) || (posterRemoved && Boolean(existingPosterPath))
@@ -111,6 +118,8 @@ function TournamentForm({ editingTournament, onClose, onSaved }) {
     }
 
     setFormData({
+      event_kind: editingTournament.event_kind || 'tournament',
+
       name: editingTournament.name || '',
 
       location: editingTournament.location || '',
@@ -198,7 +207,7 @@ function TournamentForm({ editingTournament, onClose, onSaved }) {
     setMessage('')
 
     if (formData.end_date && formData.end_date < formData.event_date) {
-      setMessage('The tournament end date cannot be before the start date.')
+      setMessage(`The ${noun} end date cannot be before the start date.`)
       return
     }
 
@@ -207,12 +216,12 @@ function TournamentForm({ editingTournament, onClose, onSaved }) {
       formData.event_date &&
       formData.registration_deadline > formData.event_date
     ) {
-      setMessage('The registration deadline cannot be after the tournament start date.')
+      setMessage(`The registration deadline cannot be after the ${noun} start date.`)
       return
     }
 
     if (formData.available_events.length === 0) {
-      setMessage('Choose at least one event that is offered at this tournament.')
+      setMessage(`Choose at least one ${eventWord} that is offered at this ${noun}.`)
       return
     }
 
@@ -272,6 +281,11 @@ function TournamentForm({ editingTournament, onClose, onSaved }) {
       tournamentData.poster_path = uploadedPosterPath
     }
 
+    // Same idea for the type: plain tournaments save without it.
+    if (formData.event_kind !== (editingTournament?.event_kind || 'tournament')) {
+      tournamentData.event_kind = formData.event_kind
+    }
+
     let data
     let error
 
@@ -298,13 +312,15 @@ function TournamentForm({ editingTournament, onClose, onSaved }) {
       await removeTournamentPoster(uploadedPosterPath)
 
       setMessage(
-        /poster_path/.test(error.message)
-          ? 'Poster uploads need a database update first. Run supabase/tournament-posters.sql in the Supabase SQL editor, then try again.'
-          : /registration_url|available_events/.test(error.message)
-            ? 'The registration link and event list need a database update first. Run supabase/tournament-registration.sql in the Supabase SQL editor, then try again.'
-            : /spectator_fee|fee_notes/.test(error.message)
-              ? 'Spectator fee and fee notes need a database update first. Run supabase/tournament-fees.sql in the Supabase SQL editor, then try again.'
-              : error.message,
+        /event_kind/.test(error.message)
+          ? 'Seminars, trainings and camps need a database update first. Run supabase/tournament-event-kinds.sql in the Supabase SQL editor, then try again.'
+          : /poster_path/.test(error.message)
+            ? 'Poster uploads need a database update first. Run supabase/tournament-posters.sql in the Supabase SQL editor, then try again.'
+            : /registration_url|available_events/.test(error.message)
+              ? 'The registration link and event list need a database update first. Run supabase/tournament-registration.sql in the Supabase SQL editor, then try again.'
+              : /spectator_fee|fee_notes/.test(error.message)
+                ? 'Spectator fee and fee notes need a database update first. Run supabase/tournament-fees.sql in the Supabase SQL editor, then try again.'
+                : error.message,
       )
 
       setSaving(false)
@@ -328,26 +344,53 @@ function TournamentForm({ editingTournament, onClose, onSaved }) {
     <div className="mat-modal-backdrop" onClick={onClose}>
       <div className="mat-tournament-form-modal" onClick={(event) => event.stopPropagation()}>
         <div className="mat-tournament-form-header">
-          <h2>{editingTournament ? 'Edit Tournament' : 'Create Tournament'}</h2>
+          <h2>{editingTournament ? `Edit ${kind.label}` : 'Add Tournament or Event'}</h2>
 
           <button
             type="button"
             className="mat-tournament-form-close"
             onClick={onClose}
-            aria-label="Close tournament form"
+            aria-label="Close form"
           >
             <X size={24} />
           </button>
         </div>
 
         <form className="mat-tournament-form" onSubmit={handleSubmit}>
+          <fieldset className="mat-event-kind-picker">
+            <legend>What kind of event is this?</legend>
+            <div>
+              {EVENT_KINDS.map((option) => {
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    className={formData.event_kind === option.value ? 'active' : ''}
+                    aria-pressed={formData.event_kind === option.value}
+                    onClick={() =>
+                      setFormData((current) => ({ ...current, event_kind: option.value }))
+                    }
+                  >
+                    {createElement(option.icon, { size: 17 })}
+                    {option.label}
+                  </button>
+                )
+              })}
+            </div>
+            <small className="mat-tournament-form-hint">
+              {competition
+                ? 'Competitions: athletes report results and earn medals for their Trophy Case.'
+                : 'Same sign-up and registration as a tournament, without results or medals.'}
+            </small>
+          </fieldset>
+
           <div className="mat-tournament-form-field">
             <label htmlFor="tournament-name">
               <span className="mat-tournament-form-label-icon">
-                <Trophy size={21} />
+                {createElement(kind.icon, { size: 21 })}
               </span>
 
-              <span>Tournament Name</span>
+              <span>{kind.label} Name</span>
             </label>
 
             <input
@@ -355,7 +398,7 @@ function TournamentForm({ editingTournament, onClose, onSaved }) {
               className="mat-tournament-form-input"
               name="name"
               type="text"
-              placeholder="Enter tournament name"
+              placeholder={`Enter ${noun} name`}
               value={formData.name}
               onChange={handleChange}
               required
@@ -458,13 +501,13 @@ function TournamentForm({ editingTournament, onClose, onSaved }) {
               type="text"
               inputMode="url"
               autoComplete="off"
-              placeholder="Paste the tournament's sign-up page, e.g. https://..."
+              placeholder="Paste the sign-up page, e.g. https://..."
               value={formData.registration_url}
               onChange={handleChange}
             />
 
             <small className="mat-tournament-form-hint">
-              Athletes see an "Open Registration Page" button on this tournament.
+              Athletes see an "Open Registration Page" button on this {noun}.
             </small>
           </div>
 
@@ -474,12 +517,12 @@ function TournamentForm({ editingTournament, onClose, onSaved }) {
                 <ListChecks size={21} />
               </span>
 
-              <span>Events Offered</span>
+              <span>{competition ? 'Events Offered' : 'Disciplines Covered'}</span>
             </legend>
 
             <div className="mat-tournament-form-events-bar">
               <small>
-                Athletes can only choose from these events when they register.{' '}
+                Athletes can only choose from these {eventWord}s when they register.{' '}
                 {formData.available_events.length} of {ALL_TOURNAMENT_EVENTS.length} selected.
               </small>
 
@@ -529,8 +572,8 @@ function TournamentForm({ editingTournament, onClose, onSaved }) {
             <strong>Tournament Costs</strong>
 
             <span>
-              For athletes and parents to plan ahead. These are paid to the tournament organizer,
-              not to MAT.
+              For athletes and parents to plan ahead. These are paid to the {noun} organizer, not to
+              MAT.
             </span>
           </div>
 

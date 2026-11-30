@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from './supabase.js'
+import { getEventKind } from './eventKinds.js'
 
 export const HOME_CAROUSEL_BUCKET = 'home-carousel'
 
@@ -142,11 +143,11 @@ export function buildCarouselSlides(rows, { view, nextTournament, topic, welcome
           id: row.id,
           image,
           alt: row.alt_text || '',
-          kicker: 'Upcoming Tournament',
+          kicker: `Upcoming ${getEventKind(nextTournament).label}`,
           title: nextTournament.name,
-          body: nextTournament.location || 'The next team competition is coming up.',
+          body: nextTournament.location || 'Coming up soon for the team.',
           meta: formatDateRange(nextTournament.event_date, nextTournament.end_date),
-          action: 'View Tournament',
+          action: `View ${getEventKind(nextTournament).label}`,
           target: 'tournaments',
         }
       }

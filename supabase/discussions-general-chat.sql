@@ -407,7 +407,19 @@ declare
     v_when text;
     v_lines text[] := array[]::text[];
     v_no_event public.calendar_events.id%type;
+    -- Read through jsonb so this works before and after
+    -- tournament-event-kinds.sql adds the event_kind column.
+    v_kind text := coalesce(nullif(to_jsonb(new) ->> 'event_kind', ''), 'tournament');
+    v_label text;
 begin
+    v_label := case v_kind
+        when 'seminar' then 'seminar'
+        when 'training' then 'training'
+        when 'camp' then 'camp'
+        when 'other' then 'event'
+        else 'tournament'
+    end;
+
     v_when := to_char(new.event_date, 'FMMonth FMDD, YYYY');
     if new.end_date is not null and new.end_date <> new.event_date then
         v_when := v_when || ' – ' || to_char(new.end_date, 'FMMonth FMDD, YYYY');
@@ -421,14 +433,18 @@ begin
         v_lines := v_lines || ('⏰ Register by ' || to_char(new.registration_deadline, 'FMMonth FMDD, YYYY'));
     end if;
     v_lines := v_lines || ''::text
-        || 'Use this discussion for questions, carpools and plans. Sign up from the Tournaments page.'::text;
+        || 'Use this discussion for questions, carpools and plans. Sign up from the Tournaments & Events page.'::text;
 
     begin
         perform public.mat_post_auto_discussion(
             new.name,
             array_to_string(v_lines, E'\n'),
-            'Tournaments',
-            'New tournament added: ' || new.name || ' (' || v_when || ')',
+            case
+                when v_kind = 'tournament' then 'Tournaments'
+                when v_kind in ('seminar', 'training', 'camp') then 'Training'
+                else 'General'
+            end,
+            'New ' || v_label || ' added: ' || new.name || ' (' || v_when || ')',
             new.id,
             v_no_event
         );

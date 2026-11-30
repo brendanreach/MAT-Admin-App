@@ -11,6 +11,7 @@ import {
 } from '../lib/homeCarousel.js'
 import HomeCarousel from './HomeCarousel.jsx'
 import TeamMessagesCard from './TeamMessagesCard.jsx'
+import { isCompetition } from '../lib/eventKinds.js'
 import './HomeLayout.css'
 
 function getMedalType(result) {
@@ -54,7 +55,11 @@ export default function AthleteHomePage({
   )
   const goldCount = athleteResults.filter((result) => getMedalType(result) === 'Gold').length
   const totalMedals = athleteResults.filter((result) => getMedalType(result)).length
-  const totalEventsEntered = tournamentEntries.reduce(
+  // Seminars, trainings and camps are not competitions.
+  const competitionEntries = tournamentEntries.filter((entry) =>
+    isCompetition(tournaments.find((tournament) => tournament.id === entry.tournament_id)),
+  )
+  const totalEventsEntered = competitionEntries.reduce(
     (total, entry) => total + (entry.events?.length || 0),
     0,
   )
@@ -106,7 +111,7 @@ export default function AthleteHomePage({
       <section className="mat-new-home-stats" aria-label="Competition statistics">
         <button type="button" onClick={() => onNavigate('my-profile')}>
           <Trophy size={25} />
-          <strong>{tournamentEntries.length}</strong>
+          <strong>{competitionEntries.length}</strong>
           <span>Tournaments</span>
         </button>
         <button type="button" onClick={() => onNavigate('my-profile')}>

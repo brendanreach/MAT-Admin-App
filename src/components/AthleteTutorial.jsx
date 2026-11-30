@@ -22,7 +22,10 @@ import './AthleteTutorial.css'
 
 // Where each page lives: on phones some pages sit under the "More" button.
 const WHERE = {
-  tournaments: { phone: 'Tournaments in the bottom bar', desktop: 'Tournaments in the top menu' },
+  tournaments: {
+    phone: 'Events in the bottom bar',
+    desktop: 'Tournaments & Events in the top menu',
+  },
   calendar: { phone: 'Calendar in the bottom bar', desktop: 'Calendar in the top menu' },
   messages: { phone: 'More → Messages', desktop: 'Messages in the top menu' },
   'my-profile': { phone: 'More → My Profile', desktop: 'My Profile in the top menu' },
@@ -52,12 +55,13 @@ const STEPS = [
     tab: 'tournaments',
     icon: Trophy,
     tone: 'gold',
-    eyebrow: 'Tournaments',
-    title: 'Find and sign up for tournaments',
-    intro: 'Upcoming lists every competition the team is planning to attend.',
+    eyebrow: 'Tournaments & Events',
+    title: 'Find and sign up for tournaments and events',
+    intro:
+      'Upcoming lists every tournament, seminar, training and camp you can sign up for. Each card shows its type.',
     tasks: [
       {
-        text: 'Tap a tournament to open its details',
+        text: 'Tap a card to open its details',
         target: '.mat-tournament-grid, .mat-tournament-empty',
         click: true,
       },
@@ -66,14 +70,14 @@ const STEPS = [
         target: '.mat-tournament-detail',
       },
     ],
-    tip: 'To sign up, register on the tournament’s own sign-up page, then come back, tick the events you entered and press Registered.',
+    tip: 'To sign up, register on its own sign-up page, then come back, tick what you entered and press Registered. Only tournaments count towards your results and Trophy Case.',
   },
   {
     id: 'results',
     tab: 'tournaments',
     icon: ClipboardEdit,
     tone: 'green',
-    eyebrow: 'Tournaments · History',
+    eyebrow: 'Tournaments & Events · History',
     title: 'Update results from past tournaments',
     intro: 'Missing a medal or need to fix a result? You can report it yourself.',
     tasks: [

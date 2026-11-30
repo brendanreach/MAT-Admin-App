@@ -22,6 +22,7 @@ import {
 import { supabase } from '../lib/supabase.js'
 
 import { getCompetitionAge, getCurrentAge } from '../lib/age.js'
+import { isCompetition } from '../lib/eventKinds.js'
 
 const PROFILE_BUCKET = 'athlete-profile-images'
 
@@ -566,29 +567,33 @@ function AthleteProfileModal({
   }
 
   const athleteEntries = useMemo(() => {
-    return (allTournamentEntries || [])
-      .filter((entry) => entry.member_id === member.id)
-      .map((entry) => {
-        const tournament = (tournaments || []).find((item) => item.id === entry.tournament_id)
+    return (
+      (allTournamentEntries || [])
+        .filter((entry) => entry.member_id === member.id)
+        .map((entry) => {
+          const tournament = (tournaments || []).find((item) => item.id === entry.tournament_id)
 
-        const results = (tournamentResults || []).filter(
-          (result) => result.tournament_entry_id === entry.id,
-        )
+          const results = (tournamentResults || []).filter(
+            (result) => result.tournament_entry_id === entry.id,
+          )
 
-        return {
-          ...entry,
-          tournament,
-          results,
-        }
-      })
-      .filter((entry) => entry.tournament)
-      .sort((a, b) => {
-        const dateA = a.tournament?.event_date || ''
+          return {
+            ...entry,
+            tournament,
+            results,
+          }
+        })
+        // Seminars, trainings and camps are not competitions, so they stay
+        // out of the athlete's competition history, stats and Trophy Case.
+        .filter((entry) => entry.tournament && isCompetition(entry.tournament))
+        .sort((a, b) => {
+          const dateA = a.tournament?.event_date || ''
 
-        const dateB = b.tournament?.event_date || ''
+          const dateB = b.tournament?.event_date || ''
 
-        return dateB.localeCompare(dateA)
-      })
+          return dateB.localeCompare(dateA)
+        })
+    )
   }, [member.id, tournaments, allTournamentEntries, tournamentResults])
 
   const chronologicalEntries = useMemo(

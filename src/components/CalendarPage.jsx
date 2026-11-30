@@ -19,6 +19,7 @@ import { supabase } from '../lib/supabase.js'
 
 import CalendarEventForm from './CalendarEventForm.jsx'
 import TournamentForm from './TournamentForm.jsx'
+import { getEventKind } from '../lib/eventKinds.js'
 
 function CalendarPage({
   calendarEvents,
@@ -394,7 +395,8 @@ function CalendarPage({
 
             title: tournament.name,
 
-            eventType: 'Tournament',
+            // Seminars, trainings and camps take their own type and colour.
+            eventType: getEventKind(tournament).label,
 
             date,
 
@@ -1081,7 +1083,7 @@ function CalendarPage({
                               onClick={() => openTournamentEditor(event)}
                             >
                               <Pencil size={14} />
-                              Edit Tournament
+                              Edit {getEventKind(event.original).label}
                             </button>
                           )}
                         </div>

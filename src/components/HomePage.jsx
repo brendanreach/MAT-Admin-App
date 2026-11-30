@@ -23,6 +23,7 @@ import {
 import HomeCarousel from './HomeCarousel.jsx'
 import HomeCarouselManager from './HomeCarouselManager.jsx'
 import TeamMessagesCard from './TeamMessagesCard.jsx'
+import { getEventKind } from '../lib/eventKinds.js'
 import './HomeLayout.css'
 
 const DEADLINE_WINDOW_DAYS = 14
@@ -156,7 +157,7 @@ function HomePage({
           id: `tournament-${tournament.id}`,
           title: tournament.name,
           date: tournament.event_date,
-          detail: ['Tournament', tournament.location].filter(Boolean).join(' · '),
+          detail: [getEventKind(tournament).label, tournament.location].filter(Boolean).join(' · '),
           target: 'tournaments',
         })
       }
@@ -264,7 +265,7 @@ function HomePage({
         <button type="button" onClick={() => onNavigate('tournaments')}>
           <Trophy size={25} />
           <strong>{upcomingTournaments.length}</strong>
-          <span>Upcoming Tournaments</span>
+          <span>Tournaments &amp; Events</span>
         </button>
         <button type="button" onClick={() => onNavigate('tournaments')}>
           <Clock size={25} />

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { createElement, useEffect, useMemo, useRef, useState } from 'react'
 
 import {
   Archive,
@@ -29,6 +29,8 @@ import {
 
 import { supabase } from '../lib/supabase.js'
 import TournamentForm from './TournamentForm.jsx'
+import { getEventKind, isCompetition, kindFilterOptions } from '../lib/eventKinds.js'
+import EventKindBadge from './EventKindBadge.jsx'
 import './TournamentsPage.css'
 import {
   EVENT_GROUPS,
@@ -248,12 +250,22 @@ function TournamentsPage({
     [tournaments, todayString],
   )
 
-  const visibleTournaments = viewMode === 'archive' ? archivedTournaments : upcomingTournaments
+  const [kindFilter, setKindFilter] = useState('all')
+
+  const kindOptions = useMemo(() => kindFilterOptions(tournaments), [tournaments])
+
+  const visibleTournaments = (
+    viewMode === 'archive' ? archivedTournaments : upcomingTournaments
+  ).filter((tournament) => kindFilter === 'all' || getEventKind(tournament).value === kindFilter)
 
   const selectedTournament = useMemo(
     () => tournaments.find((tournament) => tournament.id === selectedTournamentId),
     [tournaments, selectedTournamentId],
   )
+
+  const selectedKind = getEventKind(selectedTournament)
+
+  const selectedIsCompetition = Boolean(selectedKind.competition)
 
   const selectedEntries = useMemo(
     () => allTournamentEntries.filter((entry) => entry.tournament_id === selectedTournamentId),
@@ -1244,18 +1256,19 @@ function TournamentsPage({
     <div className="mat-page">
       <div className="mat-tournament-page-header">
         <div>
-          <div className="mat-eyebrow">Admin Tournament Management</div>
+          <div className="mat-eyebrow">Admin Event Management</div>
 
-          <h1 className="mat-section-title">Tournaments</h1>
+          <h1 className="mat-section-title">Tournaments &amp; Events</h1>
 
           <p className="mat-section-description">
-            Manage registrations, competition results, and tournament history.
+            Registrations for tournaments, seminars, trainings and camps, plus competition results
+            and history.
           </p>
         </div>
 
         <button type="button" className="mat-primary-button" onClick={openNewTournament}>
           <Plus size={20} />
-          New Tournament
+          Add Tournament / Event
         </button>
       </div>
 
@@ -1280,6 +1293,30 @@ function TournamentsPage({
           <span>{archivedTournaments.length}</span>
         </button>
       </div>
+
+      {kindOptions.length > 1 && (
+        <div className="mat-event-kind-filter" role="group" aria-label="Filter by type">
+          <button
+            type="button"
+            className={kindFilter === 'all' ? 'active' : ''}
+            aria-pressed={kindFilter === 'all'}
+            onClick={() => setKindFilter('all')}
+          >
+            All
+          </button>
+          {kindOptions.map((kind) => (
+            <button
+              type="button"
+              key={kind.value}
+              className={kindFilter === kind.value ? 'active' : ''}
+              aria-pressed={kindFilter === kind.value}
+              onClick={() => setKindFilter(kind.value)}
+            >
+              {kind.plural}
+            </button>
+          ))}
+        </div>
+      )}
 
       {viewMode === 'archive' && (
         <div className="mat-archive-view-toolbar" aria-label="Archive view options">
@@ -1315,14 +1352,12 @@ function TournamentsPage({
             {viewMode === 'archive' ? <Archive size={34} /> : <Trophy size={34} />}
           </div>
 
-          <h2>
-            {viewMode === 'archive' ? 'No tournament history yet' : 'No upcoming tournaments'}
-          </h2>
+          <h2>{viewMode === 'archive' ? 'Nothing in the archive yet' : 'Nothing coming up'}</h2>
 
           <p>
             {viewMode === 'archive'
-              ? 'Completed tournaments will automatically appear here.'
-              : 'Create your next tournament to begin registering athletes.'}
+              ? 'Past tournaments and events will automatically appear here.'
+              : 'Add a tournament or event to begin registering athletes.'}
           </p>
         </div>
       ) : (
@@ -1332,7 +1367,7 @@ function TournamentsPage({
               <table className="mat-archive-list">
                 <thead>
                   <tr>
-                    <th>Tournament Name</th>
+                    <th>Name</th>
                     <th>Date</th>
                     <th>Location</th>
                     <th className="numeric">Athletes</th>
@@ -1352,6 +1387,8 @@ function TournamentsPage({
                     const medals = getMedalCounts(tournament.id)
                     const totalMedals = medals.gold + medals.silver + medals.bronze
                     const selected = tournament.id === selectedTournamentId
+                    // Medal columns only mean something for competitions.
+                    const medalCell = (value) => (isCompetition(tournament) ? value : '—')
 
                     return (
                       <tr
@@ -1369,6 +1406,7 @@ function TournamentsPage({
                       >
                         <td>
                           <strong>{tournament.name}</strong>
+                          {!isCompetition(tournament) && <EventKindBadge tournament={tournament} />}
                         </td>
 
                         <td>{formatTournamentDate(tournament)}</td>
@@ -1377,13 +1415,13 @@ function TournamentsPage({
 
                         <td className="numeric">{stats.totalAthletes}</td>
 
-                        <td className="numeric total-medals">{totalMedals}</td>
+                        <td className="numeric total-medals">{medalCell(totalMedals)}</td>
 
-                        <td className="numeric medal-column gold">{medals.gold}</td>
+                        <td className="numeric medal-column gold">{medalCell(medals.gold)}</td>
 
-                        <td className="numeric medal-column silver">{medals.silver}</td>
+                        <td className="numeric medal-column silver">{medalCell(medals.silver)}</td>
 
-                        <td className="numeric medal-column bronze">{medals.bronze}</td>
+                        <td className="numeric medal-column bronze">{medalCell(medals.bronze)}</td>
 
                         <td className="action-column">
                           <button
@@ -1422,6 +1460,8 @@ function TournamentsPage({
 
               const isSelected = tournament.id === selectedTournamentId
 
+              const kind = getEventKind(tournament)
+
               return (
                 <button
                   type="button"
@@ -1439,11 +1479,18 @@ function TournamentsPage({
                   )}
 
                   <div className="mat-tournament-tile-top">
-                    <div className="mat-tournament-icon">
-                      {viewMode === 'archive' ? <Medal size={23} /> : <Trophy size={23} />}
+                    <div className={`mat-tournament-icon mat-event-kind-icon-${kind.value}`}>
+                      {kind.competition && viewMode === 'archive' ? (
+                        <Medal size={23} />
+                      ) : (
+                        createElement(kind.icon, { size: 23 })
+                      )}
                     </div>
 
-                    <span className={status.className}>{status.label}</span>
+                    <div className="mat-tournament-tile-tags">
+                      <EventKindBadge tournament={tournament} />
+                      <span className={status.className}>{status.label}</span>
+                    </div>
                   </div>
 
                   <h2 className="mat-tournament-name">{tournament.name}</h2>
@@ -1464,7 +1511,7 @@ function TournamentsPage({
 
                   <div className="mat-tournament-tile-divider" />
 
-                  {viewMode === 'archive' ? (
+                  {viewMode === 'archive' && kind.competition ? (
                     <div className="mat-tournament-tile-stats">
                       <div>
                         <strong>{stats.totalAthletes}</strong>
@@ -1495,7 +1542,7 @@ function TournamentsPage({
                   )}
 
                   <div className="mat-tournament-view">
-                    <span>{viewMode === 'archive' ? 'Edit History' : 'View Tournament'}</span>
+                    <span>{viewMode === 'archive' ? 'Edit History' : `View ${kind.label}`}</span>
 
                     <ChevronRight size={18} />
                   </div>
@@ -1521,14 +1568,18 @@ function TournamentsPage({
 
               <div className="mat-tournament-detail-title-row">
                 <div className="mat-tournament-detail-icon">
-                  {isSelectedArchived ? <Medal size={27} /> : <Trophy size={27} />}
+                  {isSelectedArchived && selectedIsCompetition ? (
+                    <Medal size={27} />
+                  ) : (
+                    createElement(selectedKind.icon, { size: 27 })
+                  )}
                 </div>
 
                 <div>
                   <div className="mat-tournament-detail-label">
                     {isSelectedArchived
-                      ? 'Historical Tournament Record'
-                      : 'Tournament Administration'}
+                      ? `Historical ${selectedKind.label} Record`
+                      : `${selectedKind.label} Administration`}
                   </div>
 
                   <h2>{selectedTournament.name}</h2>
@@ -1608,29 +1659,33 @@ function TournamentsPage({
                 <span className="mat-historical-stat-label">Athletes</span>
               </div>
 
-              <div className="gold">
-                <Medal size={21} />
+              {selectedIsCompetition && (
+                <>
+                  <div className="gold">
+                    <Medal size={21} />
 
-                <div className="mat-historical-stat-value">{selectedMedals.gold}</div>
+                    <div className="mat-historical-stat-value">{selectedMedals.gold}</div>
 
-                <span className="mat-historical-stat-label">Gold</span>
-              </div>
+                    <span className="mat-historical-stat-label">Gold</span>
+                  </div>
 
-              <div className="silver">
-                <Medal size={21} />
+                  <div className="silver">
+                    <Medal size={21} />
 
-                <div className="mat-historical-stat-value">{selectedMedals.silver}</div>
+                    <div className="mat-historical-stat-value">{selectedMedals.silver}</div>
 
-                <span className="mat-historical-stat-label">Silver</span>
-              </div>
+                    <span className="mat-historical-stat-label">Silver</span>
+                  </div>
 
-              <div className="bronze">
-                <Medal size={21} />
+                  <div className="bronze">
+                    <Medal size={21} />
 
-                <div className="mat-historical-stat-value">{selectedMedals.bronze}</div>
+                    <div className="mat-historical-stat-value">{selectedMedals.bronze}</div>
 
-                <span className="mat-historical-stat-label">Bronze</span>
-              </div>
+                    <span className="mat-historical-stat-label">Bronze</span>
+                  </div>
+                </>
+              )}
             </div>
           ) : (
             <div className="mat-tournament-detail-stats">
@@ -1682,7 +1737,7 @@ function TournamentsPage({
 
               <span>
                 {selectedTournament.fee_notes ||
-                  'Fees are paid directly to the tournament organizer during registration. MAT does not collect them.'}
+                  'Fees are paid directly to the organizer during registration. MAT does not collect them.'}
               </span>
             </div>
           )}
@@ -1692,10 +1747,16 @@ function TournamentsPage({
           <div className="mat-tournament-section">
             <div className="mat-tournament-section-heading">
               <div>
-                <h3>{isSelectedArchived ? 'Historical Competitors' : 'Participants'}</h3>
+                <h3>
+                  {isSelectedArchived && selectedIsCompetition
+                    ? 'Historical Competitors'
+                    : isSelectedArchived
+                      ? 'Attendees'
+                      : 'Participants'}
+                </h3>
 
                 <p>
-                  {isSelectedArchived
+                  {isSelectedArchived && selectedIsCompetition
                     ? 'Tap a participant to edit their events and results.'
                     : 'Tap a participant to edit their events and entry note.'}
                 </p>
@@ -1779,7 +1840,12 @@ function TournamentsPage({
                 ) : (
                   <ul className="mat-participant-list">
                     {visibleParticipants.map(({ entry, member }) =>
-                      renderParticipantRow(entry, member, isSelectedArchived),
+                      // Results are only recorded for competitions.
+                      renderParticipantRow(
+                        entry,
+                        member,
+                        isSelectedArchived && selectedIsCompetition,
+                      ),
                     )}
                   </ul>
                 )}

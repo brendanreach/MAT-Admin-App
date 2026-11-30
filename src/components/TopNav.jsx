@@ -28,7 +28,7 @@ const NAV_ITEMS = {
     ['home', 'Home', Home],
     ['roster', 'Roster', Users],
     ['coaches', 'Coaches', UserRound],
-    ['tournaments', 'Tournaments', Trophy],
+    ['tournaments', 'Tournaments & Events', Trophy, 'Events'],
     ['calendar', 'Calendar', CalendarDays],
     ['messages', 'Messages', MessagesSquare],
     ['approvals', 'Approvals', ClipboardCheck],
@@ -37,7 +37,7 @@ const NAV_ITEMS = {
   coach: [
     ['home', 'Home', Home],
     ['roster', 'Roster', Users],
-    ['tournaments', 'Tournaments', Trophy],
+    ['tournaments', 'Tournaments & Events', Trophy, 'Events'],
     ['lesson-requests', 'Lesson Requests', ClipboardList],
     ['calendar', 'Calendar', CalendarDays],
     ['messages', 'Messages', MessagesSquare],
@@ -45,7 +45,7 @@ const NAV_ITEMS = {
   athlete: [
     ['home', 'Home', Home],
     ['coaches', 'Coaches', UserRound],
-    ['tournaments', 'Tournaments', Trophy],
+    ['tournaments', 'Tournaments & Events', Trophy, 'Events'],
     ['calendar', 'Calendar', CalendarDays],
     ['messages', 'Messages', MessagesSquare],
     ['my-profile', 'My Profile', Award],
@@ -202,7 +202,7 @@ export default function TopNav({
       onClick={() => goTo(id)}
     >
       <Icon className="mat-nav-icon" />
-      <span className="mat-nav-label">{label}</span>
+      <span className={`mat-nav-label${label.length > 14 ? ' is-long' : ''}`}>{label}</span>
       {renderUnreadBadge(id)}
     </button>
   )
@@ -221,16 +221,18 @@ export default function TopNav({
     </button>
   )
 
-  const renderBottomItem = ([id, label, Icon]) => (
+  // The bottom bar is narrow, so items can give a shorter label.
+  const renderBottomItem = ([id, label, Icon, shortLabel]) => (
     <button
       key={id}
       type="button"
       className={`mat-bottom-nav-button${activeTab === id ? ' active' : ''}`}
       aria-current={activeTab === id ? 'page' : undefined}
       onClick={() => goTo(id)}
+      aria-label={shortLabel ? label : undefined}
     >
       <Icon className="mat-bottom-nav-icon" />
-      <span className="mat-nav-label">{label}</span>
+      <span className="mat-nav-label">{shortLabel || label}</span>
       {renderUnreadBadge(id)}
     </button>
   )

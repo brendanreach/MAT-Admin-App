@@ -109,3 +109,9 @@
   color: #bdd0dc !important;
 }
 
+
+/* Page titles were only readable in dark mode once the Financials page
+   (which held this rule) had loaded. */
+:root[data-theme='dark'] .mat-section-title {
+  color: var(--theme-heading);
+}

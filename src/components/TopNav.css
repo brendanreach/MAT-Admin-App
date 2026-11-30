@@ -1071,3 +1071,11 @@
   border-color: #4f7185;
   background: #193444;
 }
+
+/* Long desktop labels ("Tournaments & Events") wrap onto two lines
+   instead of being cut off. */
+.mat-nav-button .mat-nav-label.is-long {
+  white-space: normal;
+  line-height: 1.1;
+  text-align: left;
+}

@@ -2389,3 +2389,199 @@ html[data-theme='dark'] body #root .mat-page .mat-tournament-detail .mat-tournam
 :root[data-theme='dark'] .mat-tournament-empty-icon{color:var(--theme-accent)!important;background:var(--theme-surface-alt)!important}
 :root[data-theme='dark'] .mat-tournament-empty h2{color:var(--theme-heading)!important}
 :root[data-theme='dark'] .mat-tournament-empty p{color:var(--theme-muted)!important}
+
+/* ============================================================
+   Event types (tournament, seminar, training, camp, other)
+   ============================================================ */
+
+.mat-event-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #8a5a00;
+  background: #fff1cc;
+}
+
+.mat-event-kind-seminar {
+  color: #5b3cc4;
+  background: #ece6ff;
+}
+
+.mat-event-kind-training {
+  color: #0b7a55;
+  background: #dcf5ea;
+}
+
+.mat-event-kind-camp {
+  color: #b2410c;
+  background: #ffe7d6;
+}
+
+.mat-event-kind-other {
+  color: #275f8a;
+  background: #dfeefa;
+}
+
+:root[data-theme='dark'] .mat-event-kind {
+  color: #ffd56a;
+  background: rgb(255 200 60 / 0.14);
+}
+
+:root[data-theme='dark'] .mat-event-kind-seminar {
+  color: #c4b3ff;
+  background: rgb(150 120 255 / 0.18);
+}
+
+:root[data-theme='dark'] .mat-event-kind-training {
+  color: #7ee0b5;
+  background: rgb(60 200 140 / 0.16);
+}
+
+:root[data-theme='dark'] .mat-event-kind-camp {
+  color: #ffb489;
+  background: rgb(255 140 80 / 0.16);
+}
+
+:root[data-theme='dark'] .mat-event-kind-other {
+  color: #9fd2f7;
+  background: rgb(100 180 240 / 0.16);
+}
+
+/* Badge next to the status pill on cards */
+.mat-tournament-tile-tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Badge after a name in the archive list */
+.mat-archive-list td strong + .mat-event-kind {
+  margin-left: 8px;
+  vertical-align: middle;
+}
+
+/* Card icon tints follow the type */
+.mat-tournament-icon.mat-event-kind-icon-seminar {
+  color: #6d4fd6;
+}
+
+.mat-tournament-icon.mat-event-kind-icon-training {
+  color: #0f8a5f;
+}
+
+.mat-tournament-icon.mat-event-kind-icon-camp {
+  color: #c2410c;
+}
+
+:root[data-theme='dark'] .mat-tournament-icon.mat-event-kind-icon-seminar {
+  color: #c4b3ff;
+}
+
+:root[data-theme='dark'] .mat-tournament-icon.mat-event-kind-icon-training {
+  color: #7ee0b5;
+}
+
+:root[data-theme='dark'] .mat-tournament-icon.mat-event-kind-icon-camp {
+  color: #ffb489;
+}
+
+/* Type filter under the Upcoming / History tabs */
+.mat-event-kind-filter {
+  display: flex;
+  gap: 8px;
+  margin: -6px 0 18px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+
+.mat-event-kind-filter::-webkit-scrollbar {
+  display: none;
+}
+
+.mat-event-kind-filter button {
+  flex: 0 0 auto;
+  padding: 7px 14px;
+  color: var(--theme-muted);
+  border: 1px solid var(--theme-border);
+  border-radius: 999px;
+  background: var(--theme-surface);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.mat-event-kind-filter button.active {
+  color: #fff;
+  border-color: var(--theme-accent);
+  background: var(--theme-accent);
+}
+
+:root[data-theme='dark'] .mat-event-kind-filter button.active {
+  color: #06263a;
+}
+
+/* Type picker at the top of the form */
+.mat-event-kind-picker {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.mat-event-kind-picker legend {
+  margin-bottom: 10px;
+  padding: 0;
+  color: var(--theme-heading);
+  font-weight: 800;
+}
+
+.mat-event-kind-picker > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mat-event-kind-picker button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 14px;
+  color: var(--theme-text);
+  border: 1px solid var(--theme-border);
+  border-radius: 12px;
+  background: var(--theme-surface-alt);
+  font-weight: 800;
+}
+
+.mat-event-kind-picker button.active {
+  color: #fff;
+  border-color: var(--theme-accent);
+  background: var(--theme-accent);
+  box-shadow: 0 6px 16px -10px var(--theme-accent);
+}
+
+:root[data-theme='dark'] .mat-event-kind-picker button.active {
+  color: #06263a;
+}
+
+@media (max-width: 700px) {
+  .mat-event-kind-picker > div {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .mat-event-kind-picker button {
+    justify-content: center;
+  }
+}
