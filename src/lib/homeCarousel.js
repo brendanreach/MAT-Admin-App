@@ -245,14 +245,19 @@ export function useRecentTopics(limit = 5) {
   useEffect(() => {
     let active = true
     async function loadTopics() {
+      // "*" rather than a column list so this still works before
+      // discussions-general-chat.sql adds is_general. The always-busy
+      // General chat is left out: it would otherwise top every list.
       const { data, error } = await supabase
         .from('discussion_topics')
-        .select('id,title,body,is_pinned,created_at,last_activity_at,discussion_comments(count)')
+        .select('*, discussion_comments(count)')
         .eq('is_archived', false)
         .order('is_pinned', { ascending: false })
         .order('last_activity_at', { ascending: false })
-        .limit(limit)
-      if (active && !error) setTopics(data || [])
+        .limit(limit + 1)
+      if (active && !error) {
+        setTopics((data || []).filter((topic) => !topic.is_general).slice(0, limit))
+      }
     }
     loadTopics()
     return () => {
