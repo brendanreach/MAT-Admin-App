@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+  <!-- Home carousel background for "registration deadline" slides.
+       Left side stays dark so the slide text is easy to read. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="0.6">
+      <stop offset="0" stop-color="#1a0b07"/>
+      <stop offset="0.45" stop-color="#4a1708"/>
+      <stop offset="1" stop-color="#b8430d"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.78" cy="0.45" r="0.5">
+      <stop offset="0" stop-color="#ffb347" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#ffb347" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="page" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff7ee"/>
+      <stop offset="1" stop-color="#ffe3c7"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1600" height="900" fill="url(#bg)"/>
+  <rect width="1600" height="900" fill="url(#glow)"/>
+
+  <!-- Soft diagonal stripes -->
+  <g stroke="#ffffff" stroke-opacity="0.05" stroke-width="36">
+    <line x1="700" y1="980" x2="1300" y2="-80"/>
+    <line x1="860" y1="980" x2="1460" y2="-80"/>
+    <line x1="1020" y1="980" x2="1620" y2="-80"/>
+  </g>
+
+  <!-- Calendar page -->
+  <g transform="translate(1040 180) rotate(-6)">
+    <rect x="0" y="0" width="360" height="400" rx="34" fill="#000" opacity="0.25" transform="translate(14 18)"/>
+    <rect x="0" y="0" width="360" height="400" rx="34" fill="url(#page)"/>
+    <path d="M0 34a34 34 0 0 1 34-34h292a34 34 0 0 1 34 34v76H0z" fill="#d9480f"/>
+    <rect x="80" y="-26" width="26" height="70" rx="13" fill="#5a1a07"/>
+    <rect x="254" y="-26" width="26" height="70" rx="13" fill="#5a1a07"/>
+    <!-- date grid -->
+    <g fill="#e8c9ab">
+      <rect x="40" y="150" width="50" height="40" rx="9"/>
+      <rect x="110" y="150" width="50" height="40" rx="9"/>
+      <rect x="180" y="150" width="50" height="40" rx="9"/>
+      <rect x="250" y="150" width="50" height="40" rx="9"/>
+      <rect x="40" y="215" width="50" height="40" rx="9"/>
+      <rect x="110" y="215" width="50" height="40" rx="9"/>
+      <rect x="250" y="215" width="50" height="40" rx="9"/>
+      <rect x="40" y="280" width="50" height="40" rx="9"/>
+      <rect x="110" y="280" width="50" height="40" rx="9"/>
+      <rect x="180" y="280" width="50" height="40" rx="9"/>
+      <rect x="250" y="280" width="50" height="40" rx="9"/>
+    </g>
+    <!-- the deadline day, circled -->
+    <rect x="180" y="215" width="50" height="40" rx="9" fill="#d9480f"/>
+    <ellipse cx="205" cy="235" rx="52" ry="42" fill="none" stroke="#d9480f" stroke-width="9" transform="rotate(-8 205 235)"/>
+  </g>
+
+  <!-- Alarm clock -->
+  <g transform="translate(1330 560)">
+    <circle r="150" fill="#000" opacity="0.25" transform="translate(10 14)"/>
+    <circle r="150" fill="#ffb347"/>
+    <circle r="122" fill="#fff7ee"/>
+    <g stroke="#5a1a07" stroke-width="10" stroke-linecap="round">
+      <line x1="0" y1="-100" x2="0" y2="-84"/>
+      <line x1="100" y1="0" x2="84" y2="0"/>
+      <line x1="0" y1="100" x2="0" y2="84"/>
+      <line x1="-100" y1="0" x2="-84" y2="0"/>
+    </g>
+    <line x1="0" y1="0" x2="0" y2="-70" stroke="#5a1a07" stroke-width="14" stroke-linecap="round"/>
+    <line x1="0" y1="0" x2="52" y2="30" stroke="#d9480f" stroke-width="12" stroke-linecap="round"/>
+    <circle r="14" fill="#5a1a07"/>
+  </g>
+</svg>

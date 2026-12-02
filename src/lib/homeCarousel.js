@@ -136,12 +136,43 @@ function addDaysToString(value, days) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 }
 
+export const DEADLINE_SLIDE_IMAGE = '/home-deadline.svg'
+
+function daysUntil(dateString, today) {
+  return Math.round((parseDate(dateString) - parseDate(today)) / 86400000)
+}
+
 // "Today", "Tomorrow", "In 5 days".
 function whenLabel(dateString, today) {
-  const days = Math.round((parseDate(dateString) - parseDate(today)) / 86400000)
+  const days = daysUntil(dateString, today)
   if (days <= 0) return 'Today'
   if (days === 1) return 'Tomorrow'
   return `In ${days} days`
+}
+
+// "Mon, Dec 8" (year added when it isn't this year).
+function formatDay(value, today) {
+  const date = parseDate(value)
+  if (!date) return 'Date TBD'
+  return date.toLocaleDateString(undefined, {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    ...(date.getFullYear() === parseDate(today).getFullYear() ? {} : { year: 'numeric' }),
+  })
+}
+
+function formatDays(startDate, endDate, today) {
+  if (!endDate || endDate === startDate) return formatDay(startDate, today)
+  return `${formatDay(startDate, today)} – ${formatDay(endDate, today)}`
+}
+
+// The big countdown on deadline slides.
+function countdownLabel(deadline, today) {
+  const days = daysUntil(deadline, today)
+  if (days <= 0) return 'Last day to register'
+  if (days === 1) return '1 day left to register'
+  return `${days} days left to register`
 }
 
 function formatClock(value) {
@@ -173,39 +204,60 @@ export function getUpcomingItems({
     const lastDay = tournament.end_date || tournament.event_date
     const registered = registeredTournamentIds?.has(tournament.id)
 
+    // Upcoming event slide: shows the poster if there is one.
     if (tournament.event_date <= until && lastDay >= today) {
       const happening = tournament.event_date <= today
       items.push({
         id: `event-${tournament.id}`,
         date: happening ? today : tournament.event_date,
-        kicker: `${kind.label} · ${tournament.event_date < today ? 'Happening now' : whenLabel(tournament.event_date, today)}`,
+        variant: 'event',
+        kicker: `Upcoming ${kind.label}`,
+        when:
+          tournament.event_date < today ? 'Happening now' : whenLabel(tournament.event_date, today),
         title: tournament.name,
-        body: [tournament.location, registered ? 'You’re registered' : '']
-          .filter(Boolean)
-          .join(' · '),
-        meta: formatDateRange(tournament.event_date, tournament.end_date),
+        details: [
+          {
+            icon: 'date',
+            label: 'When',
+            text: formatDays(tournament.event_date, tournament.end_date, today),
+          },
+          tournament.location && { icon: 'place', label: 'Where', text: tournament.location },
+          registered && { icon: 'done', label: 'Status', text: 'You’re registered' },
+        ].filter(Boolean),
+        poster: tournament.poster_url || '',
         action: `View ${kind.label}`,
         target: 'tournaments',
       })
     }
 
+    // Deadline slide: its own picture and a big countdown.
     const deadline = tournament.registration_deadline
     if (deadline && deadline >= today && deadline <= until && !registered) {
       items.push({
         id: `deadline-${tournament.id}`,
         date: deadline,
-        kicker: `Registration deadline · ${whenLabel(deadline, today)}`,
+        variant: 'deadline',
+        kicker: 'Registration Deadline',
+        when: whenLabel(deadline, today),
+        countdown: countdownLabel(deadline, today),
         title: tournament.name,
-        body: registeredTournamentIds
-          ? `Sign up by ${formatDate(deadline)} so you don’t miss this ${kind.label.toLowerCase()}.`
-          : `Registration closes ${formatDate(deadline)}. Remind athletes who haven’t signed up yet.`,
-        meta: `${kind.label} on ${formatDateRange(tournament.event_date, tournament.end_date)}`,
-        action: registeredTournamentIds ? 'Sign Up' : `View ${kind.label}`,
+        details: [
+          { icon: 'deadline', label: 'Sign-up closes', text: formatDay(deadline, today) },
+          {
+            icon: 'date',
+            label: `${kind.label} date`,
+            text: formatDays(tournament.event_date, tournament.end_date, today),
+          },
+        ],
+        body: registeredTournamentIds ? '' : 'Remind athletes who haven’t signed up yet.',
+        image: DEADLINE_SLIDE_IMAGE,
+        action: registeredTournamentIds ? 'Sign Up Now' : `View ${kind.label}`,
         target: 'tournaments',
       })
     }
   })
 
+  // One-off calendar events (testing, team events, closures...).
   calendarEvents.forEach((event) => {
     if (!event.event_date || event.recurrence_type === 'weekly') return
     const lastDay = event.end_date || event.event_date
@@ -217,10 +269,16 @@ export function getUpcomingItems({
     items.push({
       id: `calendar-${event.id}`,
       date: happening ? today : event.event_date,
-      kicker: `${event.event_type || 'Event'} · ${event.event_date < today ? 'Happening now' : whenLabel(event.event_date, today)}`,
+      variant: 'calendar',
+      kicker: event.event_type || 'Team Event',
+      when: event.event_date < today ? 'Happening now' : whenLabel(event.event_date, today),
       title: event.title,
-      body: [event.location, truncate(event.notes, 110)].filter(Boolean).join(' · '),
-      meta: [formatDateRange(event.event_date, event.end_date), time].filter(Boolean).join(' · '),
+      details: [
+        { icon: 'date', label: 'When', text: formatDays(event.event_date, event.end_date, today) },
+        time && { icon: 'time', label: 'Time', text: time },
+        event.location && { icon: 'place', label: 'Where', text: event.location },
+      ].filter(Boolean),
+      body: truncate(event.notes, 110),
       action: 'View Calendar',
       target: 'calendar',
     })
@@ -250,22 +308,36 @@ export function buildCarouselSlides(rows, { view, nextTournament, upcoming = [],
           return upcoming.map((item) => ({
             ...item,
             id: `${row.id}-${item.id}`,
-            // Posters are portrait and would be cropped, so every upcoming
-            // slide uses this slide's own (landscape) picture.
-            image,
-            alt: row.alt_text || '',
+            // Deadlines have their own picture; events show their poster
+            // (drawn uncropped by the carousel) over this slide's picture.
+            image: item.image || image,
+            alt: item.image ? '' : row.alt_text || '',
           }))
         }
         if (!nextTournament) return []
+        const kind = getEventKind(nextTournament)
         return {
           id: row.id,
           image,
           alt: row.alt_text || '',
-          kicker: `Upcoming ${getEventKind(nextTournament).label}`,
+          variant: 'event',
+          kicker: `Next ${kind.label}`,
+          when: whenLabel(nextTournament.event_date, today),
           title: nextTournament.name,
-          body: nextTournament.location || 'Coming up soon for the team.',
-          meta: formatDateRange(nextTournament.event_date, nextTournament.end_date),
-          action: `View ${getEventKind(nextTournament).label}`,
+          details: [
+            {
+              icon: 'date',
+              label: 'When',
+              text: formatDays(nextTournament.event_date, nextTournament.end_date, today),
+            },
+            nextTournament.location && {
+              icon: 'place',
+              label: 'Where',
+              text: nextTournament.location,
+            },
+          ].filter(Boolean),
+          poster: nextTournament.poster_url || '',
+          action: `View ${kind.label}`,
           target: 'tournaments',
         }
       }
