@@ -705,6 +705,7 @@ function App() {
                   tournaments={tournaments}
                   tournamentEntries={linkedTournamentEntries}
                   tournamentResults={tournamentResults}
+                  calendarEvents={calendarEvents}
                   onNavigate={navigateTo}
                 />
               )}

@@ -12,13 +12,14 @@ export const DEFAULT_SLIDE_IMAGES = {
 }
 
 export const AUTO_SLIDE_LABELS = {
-  next_tournament: 'Next tournament',
+  next_tournament: 'Upcoming events & deadlines',
   latest_discussion: 'Latest team discussion',
   welcome: 'Welcome message',
 }
 
 export const AUTO_SLIDE_DESCRIPTIONS = {
-  next_tournament: 'Shows the next upcoming tournament. Hidden when none is scheduled.',
+  next_tournament:
+    'One slide for each tournament, event and registration deadline in the next 30 days. With nothing coming up, it shows the next tournament or event instead.',
   latest_discussion: 'Shows the newest pinned or active team discussion.',
   welcome: 'Greets the signed-in person by name.',
 }
@@ -124,9 +125,116 @@ export function getSlideImage(row) {
   return row.image_url || DEFAULT_SLIDE_IMAGES[row.slide_type] || DEFAULT_SLIDE_IMAGES.custom
 }
 
+// How far ahead the "Upcoming events & deadlines" slides look, and the most
+// slides they add so a busy month doesn't make the carousel endless.
+export const UPCOMING_WINDOW_DAYS = 30
+const MAX_UPCOMING_SLIDES = 10
+
+function addDaysToString(value, days) {
+  const date = parseDate(value)
+  date.setDate(date.getDate() + days)
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+}
+
+// "Today", "Tomorrow", "In 5 days".
+function whenLabel(dateString, today) {
+  const days = Math.round((parseDate(dateString) - parseDate(today)) / 86400000)
+  if (days <= 0) return 'Today'
+  if (days === 1) return 'Tomorrow'
+  return `In ${days} days`
+}
+
+function formatClock(value) {
+  if (!value) return ''
+  const [hours, minutes] = String(value).split(':')
+  const date = new Date()
+  date.setHours(Number(hours), Number(minutes), 0, 0)
+  return date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+}
+
+// Tournaments/events, their registration deadlines and one-off calendar
+// events happening in the next UPCOMING_WINDOW_DAYS days, soonest first.
+// Weekly repeating calendar events (regular practices) are left out so they
+// don't crowd the carousel. Athletes don't get deadline reminders for
+// things they are already registered for.
+export function getUpcomingItems({
+  tournaments = [],
+  calendarEvents = [],
+  // Only athletes pass this; it also switches deadlines to "Sign up" wording.
+  registeredTournamentIds,
+  today = getTodayString(),
+}) {
+  const until = addDaysToString(today, UPCOMING_WINDOW_DAYS)
+  const items = []
+
+  tournaments.forEach((tournament) => {
+    if (!tournament.event_date) return
+    const kind = getEventKind(tournament)
+    const lastDay = tournament.end_date || tournament.event_date
+    const registered = registeredTournamentIds?.has(tournament.id)
+
+    if (tournament.event_date <= until && lastDay >= today) {
+      const happening = tournament.event_date <= today
+      items.push({
+        id: `event-${tournament.id}`,
+        date: happening ? today : tournament.event_date,
+        kicker: `${kind.label} · ${tournament.event_date < today ? 'Happening now' : whenLabel(tournament.event_date, today)}`,
+        title: tournament.name,
+        body: [tournament.location, registered ? 'You’re registered' : '']
+          .filter(Boolean)
+          .join(' · '),
+        meta: formatDateRange(tournament.event_date, tournament.end_date),
+        action: `View ${kind.label}`,
+        target: 'tournaments',
+      })
+    }
+
+    const deadline = tournament.registration_deadline
+    if (deadline && deadline >= today && deadline <= until && !registered) {
+      items.push({
+        id: `deadline-${tournament.id}`,
+        date: deadline,
+        kicker: `Registration deadline · ${whenLabel(deadline, today)}`,
+        title: tournament.name,
+        body: registeredTournamentIds
+          ? `Sign up by ${formatDate(deadline)} so you don’t miss this ${kind.label.toLowerCase()}.`
+          : `Registration closes ${formatDate(deadline)}. Remind athletes who haven’t signed up yet.`,
+        meta: `${kind.label} on ${formatDateRange(tournament.event_date, tournament.end_date)}`,
+        action: registeredTournamentIds ? 'Sign Up' : `View ${kind.label}`,
+        target: 'tournaments',
+      })
+    }
+  })
+
+  calendarEvents.forEach((event) => {
+    if (!event.event_date || event.recurrence_type === 'weekly') return
+    const lastDay = event.end_date || event.event_date
+    if (event.event_date > until || lastDay < today) return
+    const happening = event.event_date <= today
+    const time = event.all_day
+      ? 'All day'
+      : [formatClock(event.start_time), formatClock(event.end_time)].filter(Boolean).join(' – ')
+    items.push({
+      id: `calendar-${event.id}`,
+      date: happening ? today : event.event_date,
+      kicker: `${event.event_type || 'Event'} · ${event.event_date < today ? 'Happening now' : whenLabel(event.event_date, today)}`,
+      title: event.title,
+      body: [event.location, truncate(event.notes, 110)].filter(Boolean).join(' · '),
+      meta: [formatDateRange(event.event_date, event.end_date), time].filter(Boolean).join(' · '),
+      action: 'View Calendar',
+      target: 'calendar',
+    })
+  })
+
+  return items.sort((a, b) => a.date.localeCompare(b.date)).slice(0, MAX_UPCOMING_SLIDES)
+}
+
 // Turns stored slide rows into what the carousel displays for a given view.
 // Automatic slides take their text from live data; custom slides use the admin's text.
-export function buildCarouselSlides(rows, { view, nextTournament, topic, welcome }) {
+// The "next_tournament" row becomes one slide per upcoming item (see
+// getUpcomingItems); with nothing in the next month it shows the next
+// tournament or event instead.
+export function buildCarouselSlides(rows, { view, nextTournament, upcoming = [], topic, welcome }) {
   const today = getTodayString()
 
   return rows
@@ -134,11 +242,21 @@ export function buildCarouselSlides(rows, { view, nextTournament, topic, welcome
       (row) =>
         row.is_active && audienceMatchesView(row.audience, view) && isSlideScheduledNow(row, today),
     )
-    .map((row) => {
+    .flatMap((row) => {
       const image = getSlideImage(row)
 
       if (row.slide_type === 'next_tournament') {
-        if (!nextTournament) return null
+        if (upcoming.length) {
+          return upcoming.map((item) => ({
+            ...item,
+            id: `${row.id}-${item.id}`,
+            // Posters are portrait and would be cropped, so every upcoming
+            // slide uses this slide's own (landscape) picture.
+            image,
+            alt: row.alt_text || '',
+          }))
+        }
+        if (!nextTournament) return []
         return {
           id: row.id,
           image,

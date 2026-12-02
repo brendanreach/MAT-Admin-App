@@ -17,6 +17,7 @@ import {
   formatDate,
   formatDateRange,
   getTodayString,
+  getUpcomingItems,
   useHomeCarouselRows,
   useRecentTopics,
 } from '../lib/homeCarousel.js'
@@ -230,10 +231,16 @@ function HomePage({
     .trim()
     .split(/[\s@]/)[0]
 
+  const upcoming = useMemo(
+    () => getUpcomingItems({ tournaments, calendarEvents, today }),
+    [tournaments, calendarEvents, today],
+  )
+
   const slides = useMemo(
     () =>
       buildCarouselSlides(carouselRows, {
         view,
+        upcoming,
         nextTournament,
         topic: topics[0],
         welcome: {
@@ -245,7 +252,7 @@ function HomePage({
           target: 'roster',
         },
       }),
-    [carouselRows, view, nextTournament, topics, firstName, activeMembers.length],
+    [carouselRows, view, nextTournament, upcoming, topics, firstName, activeMembers.length],
   )
 
   return (

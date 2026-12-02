@@ -6,6 +6,7 @@ import {
   formatDate,
   formatDateRange,
   getTodayString,
+  getUpcomingItems,
   useHomeCarouselRows,
   useRecentTopics,
 } from '../lib/homeCarousel.js'
@@ -38,6 +39,7 @@ export default function AthleteHomePage({
   tournaments = [],
   tournamentEntries = [],
   tournamentResults = [],
+  calendarEvents = [],
   onNavigate,
 }) {
   const topics = useRecentTopics()
@@ -77,10 +79,23 @@ export default function AthleteHomePage({
     ? tournamentEntries.find((entry) => entry.tournament_id === nextTournament.id) || null
     : null
 
+  // Everything in the next month, minus deadlines this athlete already met.
+  const upcoming = useMemo(
+    () =>
+      getUpcomingItems({
+        tournaments,
+        calendarEvents,
+        today,
+        registeredTournamentIds: new Set(tournamentEntries.map((entry) => entry.tournament_id)),
+      }),
+    [tournaments, calendarEvents, today, tournamentEntries],
+  )
+
   const slides = useMemo(
     () =>
       buildCarouselSlides(carouselRows, {
         view: 'athlete',
+        upcoming,
         nextTournament,
         topic: topics[0],
         welcome: {
@@ -92,7 +107,7 @@ export default function AthleteHomePage({
           target: 'my-profile',
         },
       }),
-    [carouselRows, nextTournament, topics, member],
+    [carouselRows, nextTournament, upcoming, topics, member],
   )
 
   if (!member) {

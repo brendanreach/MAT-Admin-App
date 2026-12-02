@@ -45,10 +45,10 @@ const EMPTY_FORM = {
 
 const AUTO_PREVIEW_TEXT = {
   next_tournament: {
-    kicker: 'Upcoming Tournament',
-    title: 'Next tournament name',
-    body: 'Tournament location',
-    meta: 'Tournament dates',
+    kicker: 'Tournament · In 12 days',
+    title: 'Event or deadline name',
+    body: 'Location',
+    meta: 'Dates',
   },
   latest_discussion: {
     kicker: 'Team Discussion',
